@@ -26,7 +26,7 @@ cp -r azan_sip audio BOX_CHANGELOG.md CHANGELOG.md README.md /opt/azan-sip/
 commit=$(git -c safe.directory="$(pwd)" rev-parse HEAD 2>/dev/null || true)
 if [ -n "$commit" ]; then
     version=$(sed -n 's/^## \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' BOX_CHANGELOG.md | head -n 1)
-    printf '{"commit": "%s", "version": "%s", "installed_at": "%s", "source": "https://github.com/Fudgeamin99/azan-sip-box/commit/%s"}\n' \
+    printf '{"commit": "%s", "version": "%s", "installed_at": "%s", "source": "https://github.com/Fudgeamin99/AthanBox/commit/%s"}\n' \
         "$commit" "$version" "$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" "$commit" > /opt/azan-sip/.installed.json
 fi
 chown -R azan:azan /opt/azan-sip

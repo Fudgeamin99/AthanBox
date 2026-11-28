@@ -11,7 +11,7 @@ which happens on every update and rollback, at start-up, and once an hour. It:
 
 1. reads which AthanBox version is installed (the newest "## x.y.z" heading of that changelog);
 2. if this version's system parts haven't been set up yet, downloads release box-vx.y.z from
-   github.com/Fudgeamin99/azan-sip-box itself, as root, into a folder only root can write to;
+   github.com/Fudgeamin99/AthanBox itself, as root, into a folder only root can write to;
 3. runs that release's packaging/box/system-setup.sh, and records the result in
    /var/lib/azan-sip/system.json (the Security page shows it).
 
@@ -33,7 +33,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "Fudgeamin99/azan-sip-box"
+REPO = "Fudgeamin99/AthanBox"
 STATE_DIR = Path("/var/lib/azan-sip")
 STATE = STATE_DIR / "system.json"
 LOG = STATE_DIR / "system-setup.log"

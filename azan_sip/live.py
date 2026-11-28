@@ -28,7 +28,7 @@ log = logging.getLogger("azan-sip")
 # Saudi Quran TV (Al Quran Al Kareem), broadcast live from Masjid al-Haram in Makkah.
 DEFAULT_URL = "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8"
 M3U8 = "application/vnd.apple.mpegurl"
-UA = "Mozilla/5.0 (compatible; AzanSIPBox; +https://github.com/Fudgeamin99/azan-sip-box)"
+UA = "Mozilla/5.0 (compatible; AzanSIPBox; +https://github.com/Fudgeamin99/AthanBox)"
 PLAYLIST_TTL = 1.0         # seconds; live playlists change every few seconds
 SEGMENT_TTL = 120.0
 CACHE_LIMIT = 96_000_000   # bytes of video kept in memory for other screens

@@ -6,6 +6,16 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.0 - Update the TV screens from the control panel
+
+- **Screen updates:** a new card on the **TV app** page, under TV screens. It lists each Wyse screen (AthanBox Client) and each Android TV app with the version it runs and the newest one, and **Update** next to a screen, or **Update all screens** for every screen that's behind. iPads and browsers aren't listed: they get every change with AthanBox itself.
+- **Wyse screens** (AthanBox Client 0.8.0 or newer) update by themselves: they download the new client from GitHub, install it and restart. The card shows how it's going, and the new version once the screen is back.
+- **Android TV app** (Azan SIP TV 1.5.0 or newer, attached to this release): the app looks for a newer version and Android asks before installing it, so someone has to press **Install** on the TV with the remote. Android doesn't let an app install itself without that.
+- **Older screens** say so on the card: press **Update now** in Screen settings on a Wyse with an older client, or **Back → Update the app** in an older Android app, once. After that they can be updated from AthanBox.
+- **The repository is now github.com/Fudgeamin99/AthanBox:** AthanBox's updates, `/apk` and the Android app look there by its new name. (GitHub still sends the old name, azan-sip-box, to it.) The Docker image keeps its name, `ghcr.io/fudgeamin99/azan-sip-box`, so `compose.yaml` doesn't change.
+- **Debian:** update as usual in Settings → Updates. Nothing new to install.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change. The image carries the Android app 1.5.0 for `/apk`.
+
 ## 0.13.2 - Screens can read the cameras themselves
 
 - **Screens read it themselves:** a new switch for each camera on the Display page (Cameras card). With it on, Wyse screens and the Android TV app read that camera straight from the camera, not through AthanBox. It's for when AthanBox can't reach the camera but the screens can, such as AthanBox on a cloud server and the cameras and TVs at home. A screen that can't reach the camera either goes through AthanBox, as before, and tries again a few minutes later. The grid of all cameras works the same way on a Wyse.

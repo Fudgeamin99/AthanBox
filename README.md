@@ -99,7 +99,7 @@ A spare Dell Wyse, an old laptop or any small PC can be a TV screen for an Athan
 
 ```sh
 sudo apt update && sudo apt install -y wget
-wget https://github.com/Fudgeamin99/AthanBox/releases/download/client-v0.7.0/azan-sip-client.deb
+wget https://github.com/Fudgeamin99/AthanBox/releases/download/client-v0.8.0/azan-sip-client.deb
 sudo apt install -y ./azan-sip-client.deb
 ```
 
@@ -113,7 +113,7 @@ The Wyse shows on AthanBox's **TV app** page under its name, where *Test chime* 
 
 **From a phone or computer:** Screen settings also opens in a browser on the same network, at the address shown under **Phones and computers** in Screen settings on the TV, such as `http://192.168.1.31:8772`. The first time, type the code that shows on the TV; the browser then stays signed in. From there you can choose AthanBox, rename the screen, set the volume, switch Makkah live's sound on or off, play a test chime on the TV, update, and shut the Wyse down. A change to the volume or Makkah live's sound shows on the TV for a moment. It can be switched off, or everyone signed out, in Screen settings on the TV.
 
-**Updates:** open **Screen settings** and press **Update now** when it says a new version is available. The Wyse downloads it from the client's own releases on this repository (tagged `client-v...`, apart from AthanBox's, so a client update never changes AthanBox or its Docker image), installs it and restarts the screen by itself. Over SSH, `azan-sip-client update` as root does the same. A Wyse with a client older than 0.5.2 needs the three commands above once more: the Update button arrived in 0.3.0, and up to 0.5.1 it refuses updates since the repository was renamed AthanBox. What's new in each version is in [`client/CHANGELOG.md`](client/CHANGELOG.md).
+**Updates:** open **Screen settings** and press **Update now** when it says a new version is available. The Wyse downloads it from the client's own releases on this repository (tagged `client-v...`, apart from AthanBox's, so a client update never changes AthanBox or its Docker image), installs it and restarts the screen by itself. Over SSH, `azan-sip-client update` as root does the same. A Wyse with a client older than 0.5.2 needs the three commands above once more: the Update button arrived in 0.3.0, and up to 0.5.1 it refuses updates since the repository was renamed AthanBox. From AthanBox 0.14.0 and client 0.8.0 on, a Wyse can also be updated from AthanBox's control panel: **TV app → Screen updates**, **Update** next to the screen or **Update all screens**. What's new in each version is in [`client/CHANGELOG.md`](client/CHANGELOG.md).
 
 **Shut down:** press **Shut down** in Screen settings, on the TV or from a phone or computer, then **Yes, shut down**. The Wyse turns off, and its power button turns it back on.
 
@@ -138,7 +138,7 @@ The wizard shows a QR code: scan it to carry on from your phone. If you'd rather
 
 **Cameras:** add Reolink cameras on the Display page, and each screen gets a *Camera* button that shows one in Makkah live's place (`/display?camera=<name>` opens with it). With two or more, *All cameras* shows every camera at once in a grid (up to 16, `/display?camera=all`). AthanBox reads each camera itself and passes the picture on, so the camera's password stays on AthanBox. Cameras show on AthanBox's own screen and on TV screens while *Let TV screens connect* is on. When AthanBox can't reach a camera (AthanBox on a cloud server, say), switch on *Screens read it themselves* for it: Wyse screens and the Android TV app then read it straight from the camera, and fall back to AthanBox when they can't. A Wyse screen can also have cameras of its own, added in its Screen settings: they stay on the Wyse, which reads them itself, and AthanBox never sees them. A camera marked as a Reolink doorbell pops up on every screen for 30 seconds when its button is pressed, and rings the phones you choose. Turn on RTSP for each camera in the Reolink app first.
 
-**Android app updates:** on the screen, press **Back** (or the remote's **Menu** button) for the app's menu, then **Update the app**. Android asks before it installs the update. A screen that got the app before AthanBox 0.7.7 needs it removed and installed again once, from `/apk`, because the app is now signed with its permanent key. If Makkah live doesn't show a picture on a screen, the same menu switches it to the other video player.
+**Android app updates:** on the screen, press **Back** (or the remote's **Menu** button) for the app's menu, then **Update the app**. Android asks before it installs the update. From app 1.5.0 on, **Update** on AthanBox's **TV app** page (Screen updates) starts the same thing on that TV, and someone presses **Install** there with the remote. A screen that got the app before AthanBox 0.7.7 needs it removed and installed again once, from `/apk`, because the app is now signed with its permanent key. If Makkah live doesn't show a picture on a screen, the same menu switches it to the other video player.
 
 **Ramadan:** the **Ramadan** page sets the dates, the extra sounds on the phones (Suhoor ends, the Iftar azan, Taraweeh and more), Isha in Ramadan, the Ramadan screens (countdowns, the dua at Iftar, Eid) and prints the month's timetable. It switches itself on and off on the dates you set.
 

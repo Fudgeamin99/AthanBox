@@ -113,7 +113,8 @@ public class TvActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
         s.setSupportZoom(false);
-        s.setUserAgentString(s.getUserAgentString() + " AzanSIPTV");
+        // AthanBox sees which version of the app each screen runs (TV app page, Screen updates)
+        s.setUserAgentString(s.getUserAgentString() + " AzanSIPTV/" + Updater.version(this));
         web.addJavascriptInterface(new Bridge(), "AzanTVApp");   // for assets/live.js
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
@@ -424,6 +425,15 @@ public class TvActivity extends Activity {
         @JavascriptInterface public void stop() {
             handler.post(new Runnable() {
                 @Override public void run() { live.stop(); }
+            });
+        }
+
+        /** Update in AthanBox's control panel: the same as Back → Update the app. Android asks before installing. */
+        @JavascriptInterface public void update() {
+            handler.post(new Runnable() {
+                @Override public void run() {
+                    if (updater != null && web != null && ours()) updater.start();
+                }
             });
         }
 

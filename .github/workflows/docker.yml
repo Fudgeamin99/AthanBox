@@ -6,7 +6,7 @@ name: Docker image
 
 on:
   pull_request:
-    paths: [Dockerfile, .dockerignore, compose.yaml, "packaging/docker/**", packaging/box/security-helper.py, packaging/apk.sh, "android/**", "azan_sip/**", .github/workflows/docker.yml]
+    paths: [Dockerfile, .dockerignore, compose.yaml, "packaging/docker/**", packaging/box/security-helper.py, packaging/apk.sh, "android/**", "azan_sip/**", "tests/**", .github/workflows/docker.yml]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: AthanBox's tests
+        run: python3 -m unittest discover -s tests -v
 
       - uses: actions/setup-java@v4
         with:

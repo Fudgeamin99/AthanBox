@@ -6,6 +6,13 @@ to the client never makes a new Box version or Docker image. To publish a versio
 `__version__` in `azan_client.py`, add a new `## x.y.z - title` section at the top, point the
 install link in the README at the new tag, and merge it to main: the release is created by itself.
 
+## 0.8.0 - Updated from AthanBox's control panel
+
+- **Update from AthanBox:** AthanBox 0.14.0's **TV app** page has a **Screen updates** card listing each Wyse with its client version. **Update** next to it (or **Update all screens**) makes the Wyse update itself, the same as **Update now** in its Screen settings: it downloads the new client from GitHub, installs it and restarts the screen. Once for each press, even with two TVs on one Wyse.
+- **AthanBox sees how it's going:** the card shows *Downloading the update*, *Installing the update* or *The last update didn't work* for that screen, and the new version once it's back.
+- **Screens with 0.5.2 or newer** get this version from **Update now** in Screen settings. After that, updates can come from AthanBox.
+- **Box and Docker:** the button is in AthanBox 0.14.0 (Debian: Settings → Updates; Docker: **Update** or `docker compose pull && docker compose up -d`). With an older AthanBox, the client works as before.
+
 ## 0.7.0 - Switch screens from a phone
 
 - **What the TV shows** in Screen settings: switch the TV between the **Prayer times**, **Makkah live**, **Crypto**, **All cameras** and each camera from a phone or computer (port 8772, signed in with the code on the TV), or on the TV itself. No mouse needed on the Wyse. The TV changes within 2 seconds, with a short *Showing Makkah live* note at the top, and keeps it the next time it starts, the same as pressing its own buttons.

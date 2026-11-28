@@ -20,6 +20,7 @@ import azan_client as ac
 
 class FakeBox(BaseHTTPRequestHandler):
     allowed = True
+    app_update = None
     local = []
     seen = []
 
@@ -44,7 +45,8 @@ class FakeBox(BaseHTTPRequestHandler):
         if self.path.startswith("/tv?") or self.path == "/tv":
             return self._send(200, b"<html><body><p>prayer times</p></body></html>", "text/html; charset=utf-8")
         if self.path.startswith("/api/tv"):
-            return self._send(200, b'{"now": 1, "volume": 0.3, "playing": null}', "application/json")
+            extra = f', "app_update": {FakeBox.app_update}' if FakeBox.app_update else ""
+            return self._send(200, ('{"now": 1, "volume": 0.3, "playing": null' + extra + '}').encode(), "application/json")
         if self.path == "/api/state":
             return self._send(200, b'{"cameras": [{"id": "front", "name": "Front door"}], "location": "London"}', "application/json")
         if self.path == "/camera/local.json":   # cameras the screens read themselves
@@ -168,9 +170,51 @@ class ClientTest(unittest.TestCase):
 
     def setUp(self):
         FakeBox.allowed = True
+        FakeBox.app_update = None
+        for f in ("update-now", ac.BOX_ASKED):
+            (ac.CONFIG.parent / f).unlink(missing_ok=True)
+        ac.UPDATE_STATE.unlink(missing_ok=True)
         FakeBox.seen = []
         ac.save_config({"box": self.box_base, "name": "Main hall", "volume": 60})
         ac.screens_file().unlink(missing_ok=True)
+
+    def test_update_asked_by_the_box(self):
+        """Update on AthanBox's TV app page: the screen asks for its update once for each press."""
+        now = ac.CONFIG.parent / "update-now"
+        self.get("/api/tv?id=x&sound=1")
+        self.assertFalse(now.exists())   # nothing asked
+        FakeBox.app_update = 1700000000
+        self.get("/api/tv?id=x&sound=1")
+        self.assertTrue(now.exists())
+        now.unlink()
+        self.get("/api/tv?id=x&sound=1")   # the same press, seen again (twice a second, or a second TV)
+        self.assertFalse(now.exists())
+        FakeBox.app_update = 1700000500    # pressed again
+        self.get("/api/tv?id=x&sound=1")
+        self.assertTrue(now.exists())
+
+    def test_update_not_asked_twice_while_running(self):
+        ac.UPDATE_STATE.parent.mkdir(parents=True, exist_ok=True)
+        ac.UPDATE_STATE.write_text(json.dumps({"step": "downloading", "at": time.time()}))
+        FakeBox.app_update = 1700000900
+        self.get("/api/tv?id=x&sound=1")
+        self.assertFalse((ac.CONFIG.parent / "update-now").exists())
+
+    def test_update_step_goes_to_the_box(self):
+        """AthanBox's TV app page shows how the update is going."""
+        self.get("/api/tv?id=x&sound=1")
+        self.assertNotIn("update_step", FakeBox.seen[-1][0])
+        ac.UPDATE_STATE.parent.mkdir(parents=True, exist_ok=True)
+        ac.UPDATE_STATE.write_text(json.dumps({"step": "installing", "at": time.time()}))
+        self.get("/api/tv?id=x&sound=1")
+        self.assertIn("&update_step=installing", FakeBox.seen[-1][0])
+        ac.UPDATE_STATE.write_text(json.dumps({"step": "installing", "at": time.time() - 3600}))   # long ago
+        self.get("/api/tv?id=x&sound=1")
+        self.assertNotIn("update_step", FakeBox.seen[-1][0])
+
+    def test_box_asks_update_ignores_junk(self):
+        for body in (b"not json", b"[]", b'{"app_update": "1"}', b'{"app_update": true}', b'{"app_update": -4}'):
+            self.assertFalse(ac.box_asks_update(body), body)
 
     def get(self, path, method="GET", body=None, host="127.0.0.1", headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)

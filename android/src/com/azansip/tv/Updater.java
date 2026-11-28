@@ -36,7 +36,7 @@ final class Updater {
     static final String TYPE = "application/vnd.android.package-archive";
     static final int ASK_INSTALLS = 41;
     /** AthanBox's releases (public) carry the app too. */
-    private static final String RELEASES = "https://api.github.com/repos/Fudgeamin99/azan-sip-box/releases?per_page=30";
+    private static final String RELEASES = "https://api.github.com/repos/Fudgeamin99/AthanBox/releases?per_page=30";
     private static final long MAX = 40L * 1024 * 1024;
 
     private final Activity a;
