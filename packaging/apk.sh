@@ -10,7 +10,7 @@ set -euo pipefail
 
 dest="${1:?usage: packaging/apk.sh path/AzanTV.apk}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
-repo="${GITHUB_REPOSITORY:-Fudgeamin99/azan-sip-box}"
+repo="${GITHUB_REPOSITORY:-Fudgeamin99/AthanBox}"
 mkdir -p "$(dirname "$dest")"
 
 if [ -n "${ANDROID_KEYSTORE:-}" ]; then

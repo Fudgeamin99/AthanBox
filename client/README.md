@@ -66,6 +66,12 @@ Phone or computer ──LAN──> azan-sip-client on port 8772 (Screen settings
   version, and installs it with apt, which restarts the client and the screen. It takes nothing but
   the trigger from the client's own (unprivileged) files. Progress is in
   `/var/lib/azan-sip-client-update/state.json`.
+- **Update from AthanBox** (0.8.0, with AthanBox 0.14.0): *Update* on AthanBox's TV app page
+  (Screen updates) puts `"app_update": <number>` in AthanBox's answers to this screen's `/api/tv`.
+  The client sees it as it passes the answer on and writes `update-now`, as *Update now* does, once
+  for each number (kept in `/var/lib/azan-sip-client/update-asked`). While an update runs, the client
+  adds `update_step=` to `/api/tv` so the TV app page shows how it's going. AthanBox knows the
+  client's version from the `User-Agent` the client already sends.
 - **Shut down** in Screen settings (on the TV or from a phone) writes
   `/var/lib/azan-sip-client/shutdown-now`; `azan-sip-client-shutdown.path` sees it and starts
   `azan-sip-client-shutdown.service`, which runs `azan_client.py shutdown` as root. That runs

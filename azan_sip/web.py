@@ -74,7 +74,9 @@ TV_HEAD = b"""<meta name="viewport" content="width=device-width, initial-scale=1
 # The Android TV app (android/, built by each release). AthanBox's Docker image carries a copy
 # (static/AzanTV.apk); otherwise it comes from the copy attached to AthanBox's latest release.
 APK_FILE = STATIC / "AzanTV.apk"
-APK_URL = "https://github.com/Fudgeamin99/azan-sip-box/releases/latest/download/AzanTV.apk"
+# The newest AthanBox Client on GitHub, for the Screen updates card (shared by every site on the server)
+_CLIENT_LATEST: dict = {"lock": threading.Lock(), "at": 0.0, "version": None, "error": None}
+APK_URL = "https://github.com/Fudgeamin99/AthanBox/releases/latest/download/AzanTV.apk"
 TV_MANIFEST = {"name": "Azan SIP TV", "short_name": "Azan TV", "start_url": "tv", "scope": "tv",
                "display": "fullscreen", "orientation": "landscape", "background_color": "#0e4a40",
                "theme_color": "#0e4a40", "description": "Prayer times and the azan on a TV",
@@ -886,7 +888,9 @@ class Service:
             vol = 1.0
         out = {"now": int(time.time() * 1000), "version": VERSION, "playing": None, "last": sh.last,
                "next": None, "volume": vol, "kids": self.kids_screen(sid) if sid else None,
-               "camera_event": self.camera_event()}
+               "camera_event": self.camera_event(),
+               # the Update button for screens on the TV app page: AthanBox Client and the Android app update themselves
+               "app_update": self.tvs.update_token(sid) if sid else None}
         p = sh.playing
         if p and p["screens"]:
             out["playing"] = {"seq": p["seq"], "label": p["label"], "started": int(p["started"] * 1000),
@@ -907,6 +911,32 @@ class Service:
                     out["next"] = {"at": int(when.timestamp() * 1000), "label": ramadan.event_label(prayer, kind),
                                    "sound": self.sounds.add(clip)}
         return out
+
+    # -- updating the TV screens' own apps (the TV app page)
+    def screen_versions(self, force: bool = False) -> dict:
+        """The newest AthanBox Client (from GitHub, asked at most every half hour) and the Android app
+        that comes with this AthanBox, for the Screen updates card."""
+        with _CLIENT_LATEST["lock"]:
+            if force or _CLIENT_LATEST["at"] == 0 or time.time() - _CLIENT_LATEST["at"] > 1800:
+                try:
+                    _CLIENT_LATEST.update(version=updater.latest_client(), error=None)
+                except Exception as exc:
+                    log.info("Checking for a new AthanBox Client failed: %s", exc)
+                    _CLIENT_LATEST.update(error=f"Couldn't check GitHub for a new AthanBox Client: {exc}")
+                _CLIENT_LATEST["at"] = time.time()
+            client, error = _CLIENT_LATEST["version"], _CLIENT_LATEST["error"]
+        return {"client": client, "android": screens.ANDROID_APP, "error": error,
+                "can_update": screens.CAN_UPDATE}
+
+    def update_screens(self, sid: str = "") -> int:
+        """Update one TV screen's app, or (no sid) every connected screen with a newer version."""
+        v = self.screen_versions()
+        n = self.tvs.ask_update(sid or None, {"client": v["client"], "android": v["android"]})
+        if sid and not n:
+            raise ValueError("That screen can't be updated from here: it isn't connected, or its app is too old "
+                             "(update it once on the screen itself)")
+        log.info("Asked %s to update %s", f"{n} TV screen{'s' if n != 1 else ''}", "its app" if n == 1 else "their apps")
+        return n
 
     # -- Ramadan
     @staticmethod
@@ -1589,7 +1619,8 @@ class Handler(BaseHTTPRequestHandler):
                 one = lambda k, n=40: q.get(k, [""])[0][:n]  # noqa: E731
                 playing = one("playing", 12)
                 svc.tvs.touch(one("id"), self.client_address[0], one("name"), one("sound") == "1", one("audio", 16),
-                              int(playing) if playing.isdigit() else None)
+                              int(playing) if playing.isdigit() else None, self.headers.get("User-Agent", ""),
+                              one("update_step", 16))
                 return self._json(svc.tv_state(one("id")))
             if p.startswith("/tv/sound/"):
                 got = svc.sounds.body(p[10:], phone=parse_qs(url.query).get("phone", [""])[0] == "1")
@@ -1658,6 +1689,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(svc.wizard)
             if p == "/api/update":
                 return self._json(svc.update_status())
+            if p == "/api/screens/versions":   # the TV app page: the newest apps for the screens
+                return self._json(svc.screen_versions("check=1" in (url.query or "")))
             if p == "/api/tv-links":   # the TV app page: addresses and QR codes for TV screens
                 return self._json(svc.tv_links(self._page_host()))
             if p == "/api/provisioning":   # the Phones page: remote provisioning
@@ -1783,6 +1816,9 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/kids/screen":   # the TV app page: kids mode on one screen
                 svc.set_kids_screen(str(req.get("id") or ""), bool(req.get("on")))
                 return self._json({"ok": True, "screens": kids.settings(svc.cfg)["screens"]})
+            if p == "/api/screens/update":   # the TV app page: update one screen's app, or all of them
+                n = svc.update_screens(str(req.get("id") or "")[:40])
+                return self._json({"ok": True, "asked": n})
             if p == "/api/screens":
                 svc.set_screens(bool(req.get("on")))
                 return self._json({"ok": True, **svc.tv_links(self._page_host())})

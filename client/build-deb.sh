@@ -28,7 +28,7 @@ install -m 644 azan-sip-client.service azan-sip-client-screen.service azan-sip-c
 install -m 644 debian/azan-client.pam "$root/etc/pam.d/azan-client"
 install -m 644 debian/default "$root/etc/default/azan-sip-client"
 install -m 644 README.md "$root/usr/share/doc/azan-sip-client/"
-printf 'AthanBox Client, part of AthanBox\nhttps://github.com/Fudgeamin99/azan-sip-box\n' \
+printf 'AthanBox Client, part of AthanBox\nhttps://github.com/Fudgeamin99/AthanBox\n' \
     > "$root/usr/share/doc/azan-sip-client/copyright"
 
 mkdir -p dist

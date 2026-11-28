@@ -16,6 +16,7 @@ import collections
 import hashlib
 import io
 import math
+import re
 import struct
 import threading
 import time
@@ -28,16 +29,44 @@ SEEN_SECONDS = 20          # a screen that asked within this long counts as conn
 FORGET_SECONDS = 24 * 3600
 MAX_SCREENS = 100
 TV_RATE = 24000            # sample rate of the WAVs made here
+UPDATE_SECONDS = 15 * 60   # an update asked for in the control panel waits this long for the screen to see it
+# The Android TV app (Azan SIP TV) that comes with this AthanBox: the one built from android/ for each
+# release, attached to it and served on /apk. Keep it the same as android:versionName in
+# android/AndroidManifest.xml (test_screens.py checks).
+ANDROID_APP = "1.5.0"
+# Screens that can be updated from the control panel, from this version on (older ones from the screen)
+CAN_UPDATE = {"client": "0.8.0", "android": "1.5.0"}
+_UA_CLIENT = re.compile(r"\bazan-sip-client/(\d{1,4}(?:\.\d{1,4}){1,3})\b")
+_UA_ANDROID = re.compile(r"\bAzanSIPTV(?:/(\d{1,4}(?:\.\d{1,4}){1,3}))?\b")
 DIRECT = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac"}
 
 
 # ------------------------------------------------------------------ connected screens
+def vtuple(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", str(v or ""))[:4])
+
+
+def app_of(user_agent: str) -> tuple[str, str]:
+    """Which app a screen runs, from what it sends as its User-Agent: ("client", "0.8.0") for a Wyse or
+    laptop with AthanBox Client (it passes the screen's requests on itself), ("android", "1.5.0") for
+    the Android app (1.4.0 and older don't say their version: ""), or ("browser", "") for anything else."""
+    ua = str(user_agent or "")
+    m = _UA_CLIENT.search(ua)
+    if m:
+        return "client", m.group(1)
+    m = _UA_ANDROID.search(ua)
+    if m:
+        return "android", m.group(1) or ""
+    return "browser", ""
+
+
 class Screens:
     def __init__(self):
         self.lock = threading.Lock()
         self.seen: dict[str, dict] = {}
 
-    def touch(self, sid: str, ip: str, name: str, sound: bool, audio_state: str, playing: int | None = None):
+    def touch(self, sid: str, ip: str, name: str, sound: bool, audio_state: str, playing: int | None = None,
+              user_agent: str = "", step: str = ""):
         sid = "".join(c for c in str(sid) if c.isalnum() or c in "-_")[:40]
         if not sid:
             return
@@ -50,6 +79,11 @@ class Screens:
             s = self.seen.get(sid) or {"first": now}
             s.update(id=sid, ip=ip, name=str(name)[:40] or "Screen", sound=bool(sound),
                      audio=str(audio_state)[:16], last=now, playing=playing)
+            s["app"], s["version"] = app_of(user_agent)
+            # AthanBox Client says how its own update is going (downloading, installing, done, failed)
+            s["step"] = "".join(c for c in str(step) if c.isalpha())[:16]
+            if s.get("asked") and (now - s["asked"] > UPDATE_SECONDS or (s.get("asked_from") and s["version"] != s["asked_from"])):
+                s.pop("asked", None)   # done (it came back with another version), or given up on
             self.seen[sid] = s
             for k in [k for k, v in self.seen.items() if now - v["last"] > FORGET_SECONDS]:
                 del self.seen[k]
@@ -59,6 +93,38 @@ class Screens:
     def clear(self):
         with self.lock:
             self.seen.clear()
+
+    @staticmethod
+    def updatable(s: dict) -> bool:
+        """Can this screen be updated from the control panel? AthanBox Client 0.8.0 and the Android
+        app 1.5.0 or newer: they act on "app_update" in /api/tv."""
+        least = CAN_UPDATE.get(s.get("app"))
+        return bool(least and s.get("version") and vtuple(s["version"]) >= vtuple(least))
+
+    def ask_update(self, sid: str | None = None, latest: dict | None = None) -> int:
+        """The control panel's Update button: the screen (or, without sid, every connected screen that
+        can be updated and has a newer version) updates itself the next time it asks /api/tv.
+        Returns how many screens were asked."""
+        now, n = time.time(), 0
+        latest = latest or {}
+        with self.lock:
+            for s in self.seen.values():
+                if now - s["last"] >= SEEN_SECONDS or not self.updatable(s) or (sid and s["id"] != sid):
+                    continue
+                new = latest.get(s["app"])
+                if not sid and new and vtuple(new) <= vtuple(s["version"]):
+                    continue   # "Update all" leaves screens that are up to date alone
+                s["asked"], s["asked_from"], n = now, s["version"], n + 1
+        return n
+
+    def update_token(self, sid: str) -> int | None:
+        """For /api/tv: when the control panel asked this screen to update (a number the screen
+        remembers, so it updates once for each press), or None."""
+        with self.lock:
+            s = self.seen.get(sid)
+            if s and s.get("asked") and time.time() - s["asked"] <= UPDATE_SECONDS:
+                return int(s["asked"])
+        return None
 
     def listening(self) -> bool:
         """Is any connected screen ready to play the azan out loud?"""
@@ -80,7 +146,9 @@ class Screens:
                          "tap" if s["audio"] != "on" else
                          "playing" if s.get("playing") else "ready")
                 out.append({"id": s["id"], "name": s["name"], "ip": s["ip"], "state": state,
-                            "seen": int(age)})
+                            "seen": int(age), "app": s.get("app", "browser"), "version": s.get("version", ""),
+                            "updatable": self.updatable(s), "step": s.get("step", ""),
+                            "asked": bool(s.get("asked") and now - s["asked"] <= UPDATE_SECONDS)})
             return out
 
 

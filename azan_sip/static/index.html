@@ -529,7 +529,7 @@ async function poll(){
   if(page==="settings") renderLog();
   if(page==="phones" && CFG) refreshRegPills();
   if(page==="provisioning" && CFG && PROV && !PROV.error && ++provTick % 5 === 0) api("api/provisioning").then(r=>{ PROV=r; provListOnly(); }).catch(()=>{});
-  if(page==="tv"){ const el=$("#tvlist"); if(el) el.innerHTML = tvListHTML(); }
+  if(page==="tv"){ const el=$("#tvlist"); if(el) el.innerHTML = tvListHTML(); const u=$("#tvupd"); if(u) u.innerHTML = tvUpdHTML(); }
   if(page==="security" && SEC && ++secTick % 3 === 0) loadSecurity().then(secLive);
   }catch(e){ console.error(e); }
 }
@@ -1322,6 +1322,52 @@ function tvListHTML(){
     ${list.length ? `<p class="muted" style="margin:10px 0 0;font-size:13px">The tests play on the TV screens only. The azan plays on the screens and the phones together.
       ${kidsOn ? "Switch on <b>Kids</b> for the screens in a child's room." : `For a child's room, switch on Kids mode on the <a href="#display" onclick="go('display');return false">Display</a> page.`}</p>` : ""}`;
 }
+// Screen updates: the apps on the TV screens (AthanBox Client on a Wyse or laptop, the Android app),
+// updated from here. Each screen updates itself the next time it asks AthanBox what's playing.
+let SCRV = null;
+const APPNAME = {client:"AthanBox Client", android:"Android app"};
+function vnum(v){ return String(v||"").split(".").map(n => +n || 0); }
+function vnewer(a, b){ const x = vnum(a), y = vnum(b); for(let i = 0; i < Math.max(x.length, y.length); i++){ if((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
+async function loadScreenVersions(force){
+  try{ SCRV = await api("api/screens/versions" + (force ? "?check=1" : "")); }catch(e){ SCRV = {error:e.message}; }
+  const u = $("#tvupd"); if(u) u.innerHTML = tvUpdHTML();
+}
+const STEPS = {downloading:"Downloading the update…", installing:"Installing the update. The screen restarts by itself.", failed:"The last update didn't work"};
+function tvUpdRow(x){
+  const latest = SCRV && SCRV[x.app], name = APPNAME[x.app], away = x.state === "away";
+  const ver = x.version ? `${name} ${esc(x.version)}` : x.app === "android" ? `${name} 1.4.0 or older` : name;
+  let pill, btn = "";
+  const newer = latest && x.version && vnewer(latest, x.version);
+  if(STEPS[x.step] && x.app === "client") pill = `<span class="pill ${x.step === "failed" ? "bad" : "warn"}">${STEPS[x.step]}</span>`;
+  else if(x.asked) pill = `<span class="pill warn">${x.app === "android" ? "Asked: press Install on the TV" : "Update asked for…"}</span>`;
+  else if(!x.updatable) pill = `<span class="pill">${x.app === "android" ? "Press Back → Update the app on it once" : "Press Update now in its Screen settings once"}</span>`;
+  else if(newer) pill = `<span class="pill warn">${esc(latest)} available</span>`;
+  else if(latest) pill = `<span class="pill ok">Up to date</span>`;
+  else pill = `<span class="pill">Newest version unknown</span>`;
+  if(x.updatable && !away && (newer || !latest || x.step === "failed")) btn = `<button class="btn small" ${x.asked && !STEPS[x.step] ? "disabled" : ""} onclick="updateScreen('${esc(x.id)}')">Update</button>`;
+  return `<div class="tvrow">${ICON.screen}<div style="flex:1;min-width:0"><div class="t">${esc(x.name)} <span class="muted mono" style="font-weight:400;font-size:13px">${esc(x.ip)}</span></div>
+    <div class="d">${ver}${away ? ` · Last seen ${agoText(x.seen)}` : ""}</div></div>${pill}${btn}</div>`;
+}
+function tvUpdHTML(){
+  const list = ((S && S.screens && S.screens.list) || []).filter(x => APPNAME[x.app]);
+  const browsers = ((S && S.screens && S.screens.list) || []).length - list.length;
+  const any = list.some(x => x.updatable && x.state !== "away" && !(SCRV && SCRV[x.app] && x.version && !vnewer(SCRV[x.app], x.version)));
+  const latest = SCRV ? [SCRV.client ? `AthanBox Client ${esc(SCRV.client)}` : "", SCRV.android ? `Android app ${esc(SCRV.android)}` : ""].filter(Boolean).join(" · ") : "Checking…";
+  return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Screen updates</h2>
+      <div class="row" style="gap:8px"><button class="btn small" onclick="loadScreenVersions(true)">Check again</button>
+        <button class="btn small primary" ${any ? "" : "disabled"} onclick="updateScreen('')">Update all screens</button></div></div>
+    <p class="muted" style="margin:0 0 4px;font-size:13px">Newest: ${latest}${SCRV && SCRV.error ? ` <span style="color:var(--bad)">${esc(SCRV.error)}</span>` : ""}</p>
+    ${list.length ? list.map(tvUpdRow).join("") : `<p class="muted" style="margin:4px 0 0">No Wyse screens or Android TV apps are connected right now.</p>`}
+    <p class="muted" style="margin:10px 0 0;font-size:13px">A Wyse or laptop with AthanBox Client downloads the update from GitHub and restarts by itself.
+      The Android app downloads it and Android asks before installing it, so someone has to press <b>Install</b> on that TV with the remote.
+      ${browsers ? "iPads and browsers get every change with AthanBox itself, so they aren't listed." : ""}
+      Screens with AthanBox Client older than 0.8.0 or the Android app older than 1.5.0 need one update on the screen itself first.</p>`;
+}
+async function updateScreen(id){
+  await act(async()=>{ const r = await api("api/screens/update", {id}); await poll(); render();
+      if(!r.asked) throw new Error("Every screen is up to date"); return r; },
+    id ? "Update asked for. The screen starts in a few seconds." : "Update asked for on the screens");
+}
 async function setKidsScreen(id, on){
   await act(async()=>{ const r = await api("api/kids/screen", {id, on}); applySaved("kids.screens", r.screens); await poll(); render(); },
     on ? "Kids screen on. It changes in a few seconds." : "Kids screen off");
@@ -1339,6 +1385,7 @@ async function setTV(on){
 }
 function pageTV(){
   if(!TVL){ $("#main").innerHTML = '<h1>TV app</h1><p class="muted">Loading…</p>'; loadTVLinks().then(()=>{ if(page==="tv") render(); }); return; }
+  if(!SCRV) loadScreenVersions(false);
   const n = TVL, on = !!n.screens, urls = n.tv_urls || [], url = urls[0] || "http://azan.local/tv";
   $("#main").innerHTML = `<h1>TV app</h1><p class="sub">Shows the prayer times on a big screen TV and plays the azan through the TV's speakers, at the same moment as the phones. Use an old iPad connected to the TV (5th or 6th generation is fine), the Android app on a phone, tablet, Android TV or Fire TV, or a smart TV's browser.</p>
   <div class="card"><div class="toggle-row" style="padding-top:0"><div><div class="t">Let TV screens connect</div>
@@ -1346,6 +1393,7 @@ function pageTV(){
       ${on && n.tv_qr ? `<div class="access-qr">${n.tv_qr}<div><b>Scan with the iPad's camera</b><br><span class="muted">or type ${urls.map(u=>`<span class="mono">${esc(u)}</span>`).join(" or ")} into Safari</span></div></div>` : ""}</div>
     <label class="switch"><input type="checkbox" ${on?"checked":""} onchange="setTV(this.checked)" aria-label="Let TV screens connect"><span></span></label></div></div>
   <div class="card" id="tvlist">${tvListHTML()}</div>
+  <div class="card" id="tvupd">${tvUpdHTML()}</div>
   <div class="card"><h2>Volume on AthanBox's own screen</h2>
     <div class="field"><label>Azan volume on the laptop, or the TV plugged into AthanBox: <span id="tvvol">${Math.round(+(CFG.general.tv_volume ?? 100))}%</span></label>
       <input type="range" min="0" max="100" step="5" data-path="general.tv_volume" data-kind="num" value="${Math.round(+(CFG.general.tv_volume ?? 100))}" oninput="$('#tvvol').textContent=this.value+'%'"></div>
@@ -1427,7 +1475,7 @@ function secLive(){
   const st = SEC.status, f = SEC.settings.fail2ban, fb = st && st.fail2ban;
   const el = $("#sec-status"); if(!el) return;
   let b = "";
-  if(SEC.docker && !SEC.helper) b += `<div class="banner">${ICON.warn}<div>In Docker, fail2ban and the firewall run in a container of their own, which this computer doesn't have yet. Copy the <b>security</b> section from the <a href="https://github.com/Fudgeamin99/azan-sip-box/blob/main/compose.yaml" target="_blank" rel="noopener">latest compose.yaml</a> into yours, then run <span class="kbd">docker compose up -d</span>. Until then the blacklist works for the control panel and SIP only: AthanBox refuses those addresses itself.</div></div>`;
+  if(SEC.docker && !SEC.helper) b += `<div class="banner">${ICON.warn}<div>In Docker, fail2ban and the firewall run in a container of their own, which this computer doesn't have yet. Copy the <b>security</b> section from the <a href="https://github.com/Fudgeamin99/AthanBox/blob/main/compose.yaml" target="_blank" rel="noopener">latest compose.yaml</a> into yours, then run <span class="kbd">docker compose up -d</span>. Until then the blacklist works for the control panel and SIP only: AthanBox refuses those addresses itself.</div></div>`;
   else if(!SEC.helper && SEC.system && (SEC.system.running || SEC.system.ok)) b += `<div class="banner">${ICON.warn}<div>AthanBox is setting up fail2ban and the firewall by itself. This takes a minute or two after an update.</div></div>`;
   else if(!SEC.helper && SEC.system) b += `<div class="banner bad">${ICON.warn}<div>AthanBox couldn't set up fail2ban and the firewall: ${esc(SEC.system.message)} It tries again every hour.</div></div>`;
   else if(!SEC.helper) b += `<div class="banner">${ICON.warn}<div>Fail2ban and the firewall need a one-time setup on this AthanBox. On AthanBox, in the azan-sip-box folder, run <span class="kbd">git pull</span> and then <span class="kbd">${esc(SEC.setup_command)}</span>. After that, updates set themselves up. Until then the blacklist works for the control panel and SIP only.</div></div>`;
@@ -1861,11 +1909,11 @@ function renderUpdate(){
   const short = c => c ? String(c).slice(0,7) : "";
   const dk = UPD.mode==="docker", rel = UPD.mode==="download", canUpdate = !dk || UPD.helper;
   // Docker images and installed boxes follow AthanBox releases, so link to the release notes
-  const notes = (dk||rel) && /^\d/.test(String(UPD.latest_version||"")) ? (UPD.latest_url || `${UPD.repo||"https://github.com/Fudgeamin99/azan-sip-box"}/releases/tag/box-v${UPD.latest_version}`) : "";
+  const notes = (dk||rel) && /^\d/.test(String(UPD.latest_version||"")) ? (UPD.latest_url || `${UPD.repo||"https://github.com/Fudgeamin99/AthanBox"}/releases/tag/box-v${UPD.latest_version}`) : "";
   const latest = UPD.latest_version ? `<div class="toggle-row" style="padding-top:4px"><div><div class="t">${dk?"Newest image":rel?"Newest release":"Latest on GitHub"}: ${esc(vname(UPD.latest_version))} ${UPD.available?'<span class="pill brand">Update available</span>':'<span class="pill ok">You are up to date</span>'}</div>
       <div class="d">${esc((UPD.latest_date||"").slice(0,10))}${dk?(UPD.image?` · <span class="mono">${esc(UPD.image)}</span>`:""):` · ${esc(UPD.latest_message||"")}${rel?"":` · <span class="mono">${esc(short(UPD.latest_commit))}</span>`}`}${notes?` · <a href="${esc(notes)}" target="_blank" rel="noopener">What's new</a>`:""}</div></div></div>` : "";
   const bk = UPD.backups||[];
-  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Updates</h2><a href="${esc(UPD.repo||"https://github.com/Fudgeamin99/azan-sip-box")}" target="_blank" rel="noopener">GitHub: ${esc((UPD.repo||"").split("/").pop()||"azan-sip-box")}</a></div>
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Updates</h2><a href="${esc(UPD.repo||"https://github.com/Fudgeamin99/AthanBox")}" target="_blank" rel="noopener">GitHub: ${esc((UPD.repo||"").split("/").pop()||"AthanBox")}</a></div>
     <p class="muted" style="margin:8px 0 10px">Installed: ${esc(vname(UPD.current_version||S&&S.version||""))}${UPD.current_commit&&!rel?` <span class="mono">(${esc(short(UPD.current_commit))})</span>`:""}${UPD.mode==="git"?" · updates with git pull":dk?" · Docker container":rel?" · updates to each new release":""}.
       Your settings, recordings and timetable are kept when updating.</p>
     ${UPD.error?`<div class="banner bad">${ICON.warn}<div>${esc(UPD.error)}</div></div>`:""}

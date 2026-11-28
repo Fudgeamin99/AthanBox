@@ -1545,6 +1545,13 @@ function tvHandle(j){
   if (j.version && TVA.ver && j.version !== TVA.ver) { location.reload(); return; }
   if (j.version) TVA.ver = j.version;
   if (S) camEvent(j.camera_event);   // a doorbell press: show that camera straight away
+  // Update in the control panel (TV app page, Screen updates): the Android app 1.5.0 and newer looks for
+  // a newer version of itself and asks Android to install it, once for each press. (AthanBox Client sees
+  // app_update itself, as it passes this answer on.)
+  if (j.app_update && window.AzanTVApp && AzanTVApp.update && store.get("azanAppUpdate") !== String(j.app_update)){
+    store.set("azanAppUpdate", String(j.app_update));
+    try{ AzanTVApp.update(); }catch(e){}
+  }
   // The volume on the TV app page is for AthanBox's own screen only (it opens the TV app on
   // 127.0.0.1); other screens keep their own volume
   const vol = LOCAL_SCREEN && typeof j.volume === "number" ? j.volume : 1, before = tvGain();

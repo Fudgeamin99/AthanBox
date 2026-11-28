@@ -56,7 +56,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 PORT = 8771                     # 8770 is the Docker box's updater
 REMOTE_PORT = int(os.environ.get("AZAN_CLIENT_REMOTE_PORT", "8772"))   # the settings, from a phone or computer
@@ -517,6 +517,55 @@ class Updates:
                     self.last = {"latest": None, "error": "This screen couldn't reach GitHub to check for updates. Is it connected to the internet?"}
                 self.at = time.time()
             return dict(self.last)
+
+
+BOX_ASKED = "update-asked"   # (next to the settings) the last Update press in AthanBox's control panel acted on
+STEP_FRESH = 30 * 60
+
+
+def update_step() -> str:
+    """How an update is going, for AthanBox's control panel: checking, downloading, installing or
+    failed (within the last half hour), otherwise ""."""
+    st = read_json(UPDATE_STATE)
+    try:
+        fresh = time.time() - float(st.get("at") or 0) < STEP_FRESH
+    except (TypeError, ValueError):
+        fresh = False
+    step = str(st.get("step") or "")
+    return step if fresh and step in ("checking", "downloading", "installing", "failed") else ""
+
+
+def box_asks_update(body: bytes) -> bool:
+    """Update on AthanBox's TV app page (Screen updates): its answer to /api/tv carries "app_update",
+    a number for each press. Asks for the update as Update now in Screen settings does, once for each
+    press (the screen asks AthanBox twice a second, maybe from two TVs). True if it asked."""
+    try:
+        j = json.loads(body)
+        token = j.get("app_update") if isinstance(j, dict) else None
+    except ValueError:
+        return False
+    if not isinstance(token, int) or isinstance(token, bool) or token <= 0:
+        return False
+    mark = CONFIG.parent / BOX_ASKED
+    with BOX_ASK_LOCK:
+        try:
+            if mark.read_text().strip() == str(token):
+                return False
+        except OSError:
+            pass
+        try:
+            mark.write_text(f"{token}\n")
+            if update_step() not in ("checking", "downloading", "installing"):
+                # azan-sip-client-update.path sees this and runs the update as root
+                (CONFIG.parent / "update-now").write_text(f"{time.time()}\n")
+                log("Update asked for in AthanBox's control panel")
+        except OSError as e:
+            log(f"Couldn't ask for the update: {e}")
+            return False
+    return True
+
+
+BOX_ASK_LOCK = threading.Lock()
 
 
 def installed_version() -> str:
@@ -1270,7 +1319,12 @@ class Handler(BaseHTTPRequestHandler):
             for h in ("Accept", "Range", "If-None-Match", "If-Modified-Since", "Accept-Language"):
                 if self.headers.get(h):
                     headers[h] = self.headers[h]
-            con.request(self.command, url.path + ("?" + url.query if url.query else ""), headers=headers)
+            query = url.query
+            if url.path == "/api/tv":   # AthanBox's TV app page shows how an update it asked for is going
+                step = update_step()
+                if step:
+                    query = (query + "&" if query else "") + "update_step=" + step
+            con.request(self.command, url.path + ("?" + query if query else ""), headers=headers)
             r = con.getresponse()
         except (OSError, http.client.HTTPException):
             self.watch.wake.set()   # check again straight away
@@ -1287,6 +1341,7 @@ class Handler(BaseHTTPRequestHandler):
             if (page and r.status == 200 and ctype.startswith("text/html")) or (url.path in ("/api/tv", "/api/state") and r.status == 200):
                 body = r.read()
                 if url.path == "/api/tv":
+                    box_asks_update(body)
                     body = self._own_volume(body, c, self._mirror())
                 elif url.path == "/api/state":
                     body = self._own_cameras(body, c)

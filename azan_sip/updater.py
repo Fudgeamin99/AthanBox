@@ -30,7 +30,7 @@ log = logging.getLogger("azan-sip")
 
 # AthanBox updates from its own repository, never from the desktop app's (ATHAN-TO-SIP),
 # so app releases and AthanBox releases can't reach each other's users.
-REPO = "Fudgeamin99/azan-sip-box"
+REPO = "Fudgeamin99/AthanBox"   # (it was azan-sip-box before; GitHub sends the old name here)
 BRANCH = "main"
 REPO_URL = f"https://github.com/{REPO}"
 API = os.environ.get("AZAN_UPDATE_API") or f"https://api.github.com/repos/{REPO}"  # override only for testing
@@ -158,6 +158,27 @@ def latest_release() -> dict:
     return {"tag": tag, "version": version, "commit": _get(f"{API}/commits/{tag}")["sha"],
             "title": (r.get("name") or "").removeprefix(f"{version} - ").strip(),
             "date": r.get("published_at") or "", "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{tag}"}
+
+
+CLIENT_TAG = "client-v"
+_CLIENT_DEB = re.compile(r"^azan-sip-client_(\d{1,4}(?:\.\d{1,4}){1,3})_all\.deb$")
+
+
+def latest_client() -> str:
+    """The newest AthanBox Client (the Wyse screens' program) on GitHub. It has releases of its own,
+    tagged client-vX.Y.Z, that carry azan-sip-client_X.Y.Z_all.deb: the version, as the client finds it."""
+    best = ""
+    for rel in _get(f"{API}/releases?per_page=100"):
+        tag = str(rel.get("tag_name") or "")
+        if not tag.startswith(CLIENT_TAG) or rel.get("draft") or rel.get("prerelease"):
+            continue
+        for a in rel.get("assets") or []:
+            m = _CLIENT_DEB.match(str(a.get("name") or ""))
+            if m and _vtuple(m.group(1)) > _vtuple(best):
+                best = m.group(1)
+    if not best:
+        raise RuntimeError("GitHub has no AthanBox Client release yet")
+    return best
 
 
 def _installed(base: Path) -> dict:
