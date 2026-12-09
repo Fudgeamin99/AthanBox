@@ -476,6 +476,8 @@ class Yealink:
             "custom.handset.auto_intercom = 1",
             "# Desk phones: ringer off and locked there, so a call never rings out loud (cordless handsets ignore it)",
             "force.voice.ring_vol = 0",
+            "# Speaker at full volume at the start of every call, so the azan plays loud",
+            "voice.handfree.autoreset_spk_vol = 15",
             "# \"Update now\" on AthanBox's Phones page (SIP NOTIFY check-sync): download the settings again, without a restart",
             "sip.notify_reboot_enable = 0",
             "# Check for changes once a day, so a new password reaches the phone by itself",
