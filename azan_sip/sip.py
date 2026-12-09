@@ -200,6 +200,7 @@ class SipCall:
         self.done = threading.Event()       # the call is over (answered and ended, or never answered)
         self.abort = threading.Event()      # hang_up(): end this call only, the others carry on
         self.heard = 0   # RTP packets that came back from the phone
+        self.hold: threading.Event | None = None   # set: silence until it's set, then the audio
         self._watching = False
 
     # ------------------------------------------------------------- messages
@@ -434,7 +435,7 @@ class SipCall:
         threading.Thread(target=_relay_stop, daemon=True).start()
         dests = [dest]
         threading.Thread(target=self._latch, args=(dests,), daemon=True).start()
-        rtp.stream(payload, dests, CODECS[codec], self.stop_stream, sock=self.rtp_sock)
+        rtp.stream(payload, dests, CODECS[codec], self.stop_stream, sock=self.rtp_sock, hold=self.hold)
         done = self.ended_by_remote.is_set()
         self.stop_stream.set()
         self._watching = False

@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.6 - Cordless handsets: the azan starts on all of them together
+
+- **Cordless handsets on one base (W60B with W56H):** while AthanBox calls the handsets one by one and works out whether one is off, the handsets that have picked up now get silence instead of the azan. Once every handset has been called, the azan starts on all of them at the same moment. So they play in sync, and nobody hears the azan start and then restart when a handset is off.
+- The azan starts a few seconds after the first handset picks up: about 4 seconds with 4 handsets, and about 12 seconds the first time a handset is off. Desk phones and phone systems start straight away, as before.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.5 - Silent desk phone ringers, loud cordless speakers
 
 - **Yealink desk phones set up by AthanBox:** the ringer is now set to 0 and locked there, so a desk phone never rings out loud. This applies to every desk phone using AthanBox's provisioning link, at its next daily check or when you press **Update now** on the Phones page. The ringer is off for the whole phone, including any other lines on it.
