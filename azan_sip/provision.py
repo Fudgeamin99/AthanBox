@@ -476,8 +476,6 @@ class Yealink:
             "custom.handset.auto_intercom = 1",
             "# Desk phones: ringer off and locked there, so a call never rings out loud (cordless handsets ignore it)",
             "force.voice.ring_vol = 0",
-            "# Speaker at full volume at the start of every call, so the azan plays loud",
-            "voice.handfree.autoreset_spk_vol = 15",
             "# \"Update now\" on AthanBox's Phones page (SIP NOTIFY check-sync): download the settings again, without a restart",
             "sip.notify_reboot_enable = 0",
             "# Check for changes once a day, so a new password reaches the phone by itself",
@@ -533,6 +531,9 @@ class Yealink:
         if handsets:
             out.append("# Cordless handsets: each AthanBox line rings its own handset only, so it picks up by itself")
             out += [f"handset.{h}.incoming_lines = {','.join(str(x) for x in sorted(ls))}" for h, ls in sorted(handsets.items())]
+            # cordless bases only (desk phones keep their own speaker volume)
+            out += ["# Speaker at full volume at the start of every call, so the azan plays loud",
+                    "voice.handfree.autoreset_spk_vol = 15"]
         return "\n".join(out) + "\n"
 
 
