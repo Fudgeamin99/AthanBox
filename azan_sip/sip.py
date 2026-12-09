@@ -196,6 +196,9 @@ class SipCall:
         self.route_set: list[str] = []
         self.ended_by_remote = threading.Event()
         self.stop_stream = threading.Event()
+        self.answered = threading.Event()   # the phone said 200 OK
+        self.done = threading.Event()       # the call is over (answered and ended, or never answered)
+        self.abort = threading.Event()      # hang_up(): end this call only, the others carry on
         self.heard = 0   # RTP packets that came back from the phone
         self._watching = False
 
@@ -293,9 +296,9 @@ class SipCall:
         provisional = False
         deadline = time.monotonic() + final_timeout
         while time.monotonic() < deadline:
-            if method == "INVITE" and self.stop.is_set():
+            if method == "INVITE" and (self.stop.is_set() or self.abort.is_set()):
                 self._cancel(branch, cseq)
-                return None, branch, cseq
+                return self._after_cancel(branch, cseq), branch, cseq
             msg = self._recv(min(next_tx - time.monotonic(), 0.25) if not provisional else 0.25)
             if msg is None:
                 if not provisional and time.monotonic() >= next_tx:
@@ -313,7 +316,26 @@ class SipCall:
                     log.debug("%s: ringing", self.t.uri)
                 continue
             return msg, branch, cseq
+        if method == "INVITE":   # rang out: stop it ringing on the phone too
+            self._cancel(branch, cseq)
+            return self._after_cancel(branch, cseq), branch, cseq
         return None, branch, cseq
+
+    def _after_cancel(self, branch: str, cseq: int, wait: float = 2.0) -> SipMessage | None:
+        """After a CANCEL: wait briefly for the INVITE's final answer and ACK it (normally 487 Request
+        Terminated). Returns a 200 OK that crossed the CANCEL (the phone answered just then), else None."""
+        deadline = time.monotonic() + wait
+        while time.monotonic() < deadline:
+            msg = self._recv(0.25)
+            if msg is None or not msg.get("cseq", "").endswith("INVITE") or msg.status < 200:
+                continue
+            if int(msg.get("cseq").split()[0]) != cseq:
+                continue
+            if msg.status < 300:
+                return msg
+            self._ack(msg, branch)
+            return None
+        return None
 
     def _cancel(self, branch: str, cseq: int):
         h = [f"CANCEL {self.ruri} SIP/2.0",
@@ -345,6 +367,7 @@ class SipCall:
             log.exception("%s: call failed", self.t.uri)
             return False
         finally:
+            self.done.set()
             if self.sock:
                 self.sock.close()
             if self.transport:
@@ -387,6 +410,10 @@ class SipCall:
             self.remote_target = mm.group(1) if mm else contact.split(";")[0].strip()
         self.route_set = list(reversed([r.strip() for rr in resp.get_all("record-route") for r in rr.split(",")]))
         self._ack(resp)
+        self.answered.set()
+        if self.abort.is_set() or self.stop.is_set():   # answered just as it was called off
+            self._bye()
+            return False
 
         dest, codec = self._parse_answer(resp.body)
         if not dest:
@@ -402,7 +429,7 @@ class SipCall:
         watcher.start()
         def _relay_stop():
             while not self.stop_stream.is_set():
-                if self.stop.wait(0.5):
+                if self.stop.wait(0.5) or self.abort.is_set():
                     self.stop_stream.set()
         threading.Thread(target=_relay_stop, daemon=True).start()
         dests = [dest]
@@ -418,7 +445,11 @@ class SipCall:
             self._bye()
         if TRACE:
             log.info("[call trace] %s: %d audio packets came back from the phone during the call", self.t.uri, self.heard)
-        return True
+        return not self.abort.is_set()   # hung up early (a handset that's off): it didn't really play
+
+    def hang_up(self):
+        """End this call (CANCEL while ringing, BYE once answered) while the others carry on."""
+        self.abort.set()
 
     def _watch(self):
         while self._watching and not self.stop_stream.is_set():
