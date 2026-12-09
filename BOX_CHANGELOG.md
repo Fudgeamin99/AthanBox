@@ -6,10 +6,10 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.14.5 - Desk phones: silent ringer, loud speaker
+## 0.14.5 - Desk phones: silent ringer
 
-- **Yealink desk phones set up by AthanBox:** the ringer is now set to 0 and locked there, so a phone never rings out loud, and the speaker goes to full volume (15) at the start of every call, so the azan plays loud. This applies to every desk phone using AthanBox's provisioning link, at its next daily check or when you press **Update now** on the Phones page. The ringer is off for the whole phone, including any other lines on it.
-- **Cordless handsets (W56H on a W60B):** Yealink has no documented setting for these, so set the ringer and volume on each handset by hand.
+- **Yealink desk phones set up by AthanBox:** the ringer is now set to 0 and locked there, so a desk phone never rings out loud. This applies to every desk phone using AthanBox's provisioning link, at its next daily check or when you press **Update now** on the Phones page. The ringer is off for the whole phone, including any other lines on it. Speaker volume doesn't change.
+- **Cordless handsets (W56H on a W60B):** this doesn't change them.
 - **Debian:** update as usual in Settings → Updates. Nothing else changes.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
 
