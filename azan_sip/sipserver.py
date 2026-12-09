@@ -654,7 +654,11 @@ def check_targets(targets: list) -> None:
         raise ValueError("Desk phones and SIP trunks sign in to the same SIP server, so give both the same SIP port")
 
 
-SAME_DEVICE_GAP = 1.5   # seconds between calls to lines on the same device (address and port)
+# A line on a shared device that hasn't picked up in this long is stuck: a DECT base (W60B) "answers" the
+# line of a handset that's off or flat, sends sound back as if it were there, and then only rings every
+# call that comes after it. Handsets that are on pick up in about a second.
+SAME_DEVICE_ANSWER = 5.0
+SAME_DEVICE_PAUSE = 0.5   # after a line on a shared device has picked up, before calling the next one
 
 
 @dataclass
@@ -696,31 +700,89 @@ class ServerTarget:
         from concurrent.futures import ThreadPoolExecutor
         codecs = [self.codec] + [c for c in ("PCMU", "PCMA") if c != self.codec]
 
-        # Several lines on one device (say DECT handsets on one base, which all sign in from the base's
-        # address and port) are called a moment apart: a base that gets them in the same instant
-        # auto-answers the first and only rings the others. Phone systems are called all at once.
-        order, seen = [], {}
-        for acct, b in jobs:
-            n = seen.get(b.addr, 0)
-            seen[b.addr] = n + 1
-            order.append((acct, b, n * SAME_DEVICE_GAP if self.kind == "phone" else 0))
-        jobs = order
-
-        def call(job):
-            acct, b, delay = job
-            if delay and stop.wait(delay):
-                return False
+        def line(acct, b, ring_timeout) -> tuple[SipCall, threading.Thread, list]:
+            """Start calling one line in the background: (the call, its thread, [result once it's over])."""
             _, host, port = _contact_hostport(b.contact)
             user = acct.dial or _contact_user(b.contact) or acct.username   # no number: call the device itself
             target = SipTarget(uri=f"sip:{user}@{host}:{port}", username=acct.username, password=acct.password,
                                from_user="azan", display_name="Azan", auto_answer=True,   # phone systems ignore it
-                               codecs=codecs, ring_timeout=self.ring_timeout,
+                               codecs=codecs, ring_timeout=ring_timeout,
                                local_ip=self.local_ip or rtp.local_ip_for(b.addr[0]))
-            transport = ServerCallTransport(server, b.addr)
-            return SipCall(target, clip.get, stop, transport=transport).run()
+            c = SipCall(target, clip.get, stop, transport=ServerCallTransport(server, b.addr))
+            out: list = []
+            th = threading.Thread(target=lambda: out.append(c.run()), daemon=True)
+            th.start()
+            return c, th, out
 
-        with ThreadPoolExecutor(max_workers=min(32, len(jobs))) as ex:
-            results = list(ex.map(call, jobs))
+        def settle(c: SipCall):
+            """Wait until a call has picked up or given up."""
+            while not (c.answered.wait(0.1) or c.done.is_set() or stop.is_set()):
+                pass
+
+        def device(lines) -> list[bool]:
+            """Several lines on one device (DECT handsets on one base, which all sign in from the base's address):
+            called one at a time, each once the one before has picked up, because a base that gets them together
+            auto-answers only one. A W60B also "answers" the line of a handset that's off and then only rings
+            every later call, so when a line doesn't pick up, the line just before it is the one that's off:
+            hang that one up and call the stuck line again. If that doesn't help, call it back."""
+            ring = min(self.ring_timeout, SAME_DEVICE_ANSWER)
+            calls: dict[int, tuple] = {}
+            prev = None   # the last line that picked up
+            i = 0
+            while i < len(lines) and not stop.is_set():
+                # the line before has picked up (or given up), so the base is free again: a short pause is enough
+                if i and stop.wait(SAME_DEVICE_PAUSE):
+                    break
+                calls[i] = line(*lines[i], ring)
+                settle(calls[i][0])
+                if calls[i][0].answered.is_set() or stop.is_set() or prev is None:
+                    prev = i if calls[i][0].answered.is_set() else prev
+                    i += 1
+                    continue
+                # stuck: the line before it is most likely a handset that's off
+                off = prev
+                log.info("[%s] %s didn't pick up after %s: %s looks off, hanging it up and calling %s again",
+                         self.name, lines[i][0].username, lines[off][0].username, lines[off][0].username,
+                         lines[i][0].username)
+                calls[off][0].hang_up()
+                calls[off][1].join(timeout=5)
+                calls[i][1].join(timeout=5)
+                if stop.wait(1.0):
+                    break
+                calls[i] = line(*lines[i], ring)
+                settle(calls[i][0])
+                if calls[i][0].answered.is_set():
+                    prev = i
+                elif not stop.is_set():   # it wasn't that: call the hung-up one back
+                    log.info("[%s] %s still didn't pick up: calling %s back", self.name, lines[i][0].username,
+                             lines[off][0].username)
+                    calls[off] = line(*lines[off], self.ring_timeout)
+                    settle(calls[off][0])
+                i += 1
+            out = []
+            for k in range(len(lines)):
+                if k in calls:
+                    calls[k][1].join()
+                out.append(bool(k in calls and calls[k][2] and calls[k][2][0]))
+            return out
+
+        def single(acct, b) -> list[bool]:
+            c, th, out = line(acct, b, self.ring_timeout)
+            th.join()
+            return [bool(out and out[0])]
+
+        # devices with several lines (phones only) one line at a time; everything else all at once
+        per_device: dict = {}
+        for acct, b in jobs:
+            per_device.setdefault(b.addr, []).append((acct, b))
+        groups = []
+        for lines in per_device.values():
+            if self.kind == "phone" and len(lines) > 1:
+                groups.append(lambda ls=lines: device(ls))
+            else:
+                groups += [lambda a=a, b=b: single(a, b) for a, b in lines]
+        with ThreadPoolExecutor(max_workers=min(32, len(groups))) as ex:
+            results = [r for rs in ex.map(lambda g: g(), groups) for r in rs]
         log.info("[%s] %d/%d answered", self.name, sum(results), len(results))
         return any(results)
 
