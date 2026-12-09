@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.3 - Cordless handsets: the ones after a handset that's off pick up again
+
+- **Cordless handsets on one base (W60B with W56H):** your recordings of 0.14.2 showed the base keeps only ringing new calls until *none* of its calls is up, so hanging up just the handset that's off wasn't enough while the first handset was still playing. Now, when a handset only rings, AthanBox hangs up every call on that base, waits a moment for it to be free, and calls them all again with the handset that's off last, where it can't hold up the others. The handsets that had already picked up start the azan again from the beginning, so they lose about 8 seconds once.
+- A handset now counts as not picking up after 4 seconds instead of 5. Handsets that are on pick up in about 1 second.
+- Several handsets off works the same way, one round each. With every handset on, nothing changes.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes, and the base needs no new settings.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.2 - Cordless handsets: one that's off no longer stops the others
 
 - **Cordless handsets on one base (W60B with W56H):** the call recordings showed what happens when a handset is off: the base still answers that handset's call, and sends sound back as if it were there, and after that it only rings every handset called later. AthanBox now calls a base's handsets one after another, each once the one before has picked up. When a handset hasn't picked up within 5 seconds, the handset called just before it is the one that's off, so AthanBox hangs that call up and calls the waiting handset again, which then picks up by itself. If it still doesn't, the hung-up handset is called back. The Activity log says when this happens.

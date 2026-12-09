@@ -655,9 +655,10 @@ def check_targets(targets: list) -> None:
 
 
 # A line on a shared device that hasn't picked up in this long is stuck: a DECT base (W60B) "answers" the
-# line of a handset that's off or flat, sends sound back as if it were there, and then only rings every
-# call that comes after it. Handsets that are on pick up in about a second.
-SAME_DEVICE_ANSWER = 5.0
+# line of a handset that's off or flat, sends sound back as if it were there, and from then on only rings
+# every new call until none of its calls is up any more. Handsets that are on pick up in about a second.
+SAME_DEVICE_ANSWER = 4.0
+SAME_DEVICE_IDLE = 1.5    # after hanging up every line on a base, before calling them again
 SAME_DEVICE_PAUSE = 0.5   # after a line on a shared device has picked up, before calling the next one
 
 
@@ -722,43 +723,50 @@ class ServerTarget:
         def device(lines) -> list[bool]:
             """Several lines on one device (DECT handsets on one base, which all sign in from the base's address):
             called one at a time, each once the one before has picked up, because a base that gets them together
-            auto-answers only one. A W60B also "answers" the line of a handset that's off and then only rings
-            every later call, so when a line doesn't pick up, the line just before it is the one that's off:
-            hang that one up and call the stuck line again. If that doesn't help, call it back."""
+            auto-answers only one. A W60B also "answers" the line of a handset that's off, and after that only
+            rings every new call until the base has no call up at all. So when a line only rings, the line that
+            picked up just before it is the one that's off: hang up every line on the base, wait for it to be
+            free, and call them all again with that one last, where it can't hold up the others."""
             ring = min(self.ring_timeout, SAME_DEVICE_ANSWER)
             calls: dict[int, tuple] = {}
-            prev = None   # the last line that picked up
-            i = 0
-            while i < len(lines) and not stop.is_set():
-                # the line before has picked up (or given up), so the base is free again: a short pause is enough
-                if i and stop.wait(SAME_DEVICE_PAUSE):
+            last: list[int] = []        # lines that look off: called after all the others
+            rang: set[int] = set()      # lines that already only rang once
+            while not stop.is_set():
+                up: list[int] = []      # lines that picked up this round, in order
+                stuck = None
+                for i in [k for k in range(len(lines)) if k not in last]:
+                    if up and stop.wait(SAME_DEVICE_PAUSE):
+                        break
+                    calls[i] = line(*lines[i], ring)
+                    settle(calls[i][0])
+                    if calls[i][0].answered.is_set():
+                        up.append(i)
+                    elif stop.is_set():
+                        break
+                    elif up and i not in rang:
+                        stuck = i
+                        break
+                    # the first line, or one that only rang again on a free base, just doesn't answer: carry on
+                if stuck is None or stop.is_set():
+                    break
+                off = up[-1]
+                rang.add(stuck)
+                last.append(off)
+                log.info("[%s] %s only rang after %s picked up, so %s looks off: hanging up this base's calls and "
+                         "calling them again, %s last", self.name, lines[stuck][0].username,
+                         lines[off][0].username, lines[off][0].username, lines[off][0].username)
+                for c, th, _ in calls.values():
+                    c.hang_up()
+                for c, th, _ in calls.values():
+                    th.join(timeout=5)
+                calls.clear()
+                if stop.wait(SAME_DEVICE_IDLE):
+                    break
+            for i in last:   # the ones that look off, in case one of them is there after all
+                if stop.is_set() or (calls and stop.wait(SAME_DEVICE_PAUSE)):
                     break
                 calls[i] = line(*lines[i], ring)
                 settle(calls[i][0])
-                if calls[i][0].answered.is_set() or stop.is_set() or prev is None:
-                    prev = i if calls[i][0].answered.is_set() else prev
-                    i += 1
-                    continue
-                # stuck: the line before it is most likely a handset that's off
-                off = prev
-                log.info("[%s] %s didn't pick up after %s: %s looks off, hanging it up and calling %s again",
-                         self.name, lines[i][0].username, lines[off][0].username, lines[off][0].username,
-                         lines[i][0].username)
-                calls[off][0].hang_up()
-                calls[off][1].join(timeout=5)
-                calls[i][1].join(timeout=5)
-                if stop.wait(1.0):
-                    break
-                calls[i] = line(*lines[i], ring)
-                settle(calls[i][0])
-                if calls[i][0].answered.is_set():
-                    prev = i
-                elif not stop.is_set():   # it wasn't that: call the hung-up one back
-                    log.info("[%s] %s still didn't pick up: calling %s back", self.name, lines[i][0].username,
-                             lines[off][0].username)
-                    calls[off] = line(*lines[off], self.ring_timeout)
-                    settle(calls[off][0])
-                i += 1
             out = []
             for k in range(len(lines)):
                 if k in calls:
