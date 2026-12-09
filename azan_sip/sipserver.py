@@ -759,6 +759,12 @@ class ServerTarget:
                         up.append(i)
                     elif stop.is_set():
                         break
+                    elif calls[i][0].rejected:
+                        # turned down straight away rather than left ringing: no handset for that line (480),
+                        # or the base has as many calls as it takes (486). Nothing to retry: carry on
+                        if calls[i][0].rejected == 486:
+                            log.info("[%s] the base said it's busy for %s, with %d calls up: it seems to take "
+                                     "only %d calls at once", self.name, name(i), len(up), len(up))
                     elif (up or rang) and rang.get(i, 0) <= len(SAME_DEVICE_BUSY):
                         stuck = i
                         break

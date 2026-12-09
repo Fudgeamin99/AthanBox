@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.7 - Cordless handsets: a handset that says no isn't mistaken for one that's off
+
+- **Cordless handsets on one base (W60B with W56H):** when the base turns a line down straight away, AthanBox now just moves on to the next handset. It used to treat that like a handset left ringing, hang up the others, and call a handset that was fine "off". That happens with "480 Temporarily not available" (no handset for that line) and "486 Busy Here" (the base already has as many calls as it takes).
+- When the base says it's busy, the Activity log now says so, with how many calls were up at the time.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.6 - Cordless handsets: the azan starts on all of them together
 
 - **Cordless handsets on one base (W60B with W56H):** while AthanBox calls the handsets one by one and works out whether one is off, the handsets that have picked up now get silence instead of the azan. Once every handset has been called, the azan starts on all of them at the same moment. So they play in sync, and nobody hears the azan start and then restart when a handset is off.

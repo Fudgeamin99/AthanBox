@@ -200,6 +200,7 @@ class SipCall:
         self.done = threading.Event()       # the call is over (answered and ended, or never answered)
         self.abort = threading.Event()      # hang_up(): end this call only, the others carry on
         self.heard = 0   # RTP packets that came back from the phone
+        self.rejected = 0   # the status of a final "no" (480, 486, ...) from the phone, if it said one
         self.hold: threading.Event | None = None   # set: silence until it's set, then the audio
         self._watching = False
 
@@ -399,6 +400,7 @@ class SipCall:
             return False
         if resp.status >= 300:
             self._ack(resp, branch)
+            self.rejected = resp.status
             log.warning("%s: call rejected: %s", self.t.uri, resp.first)
             return False
 
