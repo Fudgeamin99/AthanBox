@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -403,6 +403,7 @@ class Service:
             sipserver.MANAGER.sync(cfg, self.base if self.primary else None, self.code)
             if self.primary:
                 self._host_volume(g.get("tv_volume", 100))
+                sip.TRACE = bool(g.get("call_trace"))
             if g.get("scheduler_enabled", True) and g.get("configured", True):
                 self.thread = threading.Thread(target=app.run_forever, name=f"scheduler-{self.code}", daemon=True)
                 self.thread.start()

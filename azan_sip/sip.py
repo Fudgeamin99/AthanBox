@@ -40,6 +40,30 @@ def _rand(n=10):
     return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
 
 
+# Settings → Testing and calls → "Record calls in the Activity log": every SIP message of a call (and how much
+# sound came back) goes to the log, to see what a phone or DECT base really does
+TRACE = False
+_TRACE_HEADERS = ("cseq", "to", "contact", "call-info", "alert-info", "answer-mode", "reason", "warning",
+                  "user-agent", "allow", "supported", "p-asserted-identity", "remote-party-id")
+
+
+def _trace(uri: str, direction: str, data: bytes | None = None, msg: "SipMessage | None" = None):
+    if not TRACE:
+        return
+    try:
+        m = msg or SipMessage.parse(data)
+        parts = [m.first]
+        if direction == "←":   # what the phone says; for ours, the first line is enough
+            parts += [f"{k.title()}: {v}" for k, v in m.headers if k in _TRACE_HEADERS]
+        sdp = [x.strip() for x in m.body.splitlines()
+               if x.startswith(("c=", "m=")) or x.strip() in ("a=sendrecv", "a=sendonly", "a=recvonly", "a=inactive")]
+        if sdp:
+            parts.append("SDP " + " | ".join(sdp))
+        log.info("[call trace] %s %s %s", uri, direction, " · ".join(parts))
+    except Exception:   # never let the trace break a call
+        log.debug("trace failed", exc_info=True)
+
+
 @dataclass
 class SipMessage:
     first: str
@@ -172,6 +196,7 @@ class SipCall:
         self.route_set: list[str] = []
         self.ended_by_remote = threading.Event()
         self.stop_stream = threading.Event()
+        self.heard = 0   # RTP packets that came back from the phone
         self._watching = False
 
     # ------------------------------------------------------------- messages
@@ -209,6 +234,7 @@ class SipCall:
         return ("\r\n".join(h) + "\r\n\r\n" + body).encode()
 
     def _send(self, data: bytes, addr=None):
+        _trace(self.t.uri, "→", data)
         if self.transport:
             self.transport.send(data, addr or self.remote)
         else:
@@ -231,6 +257,7 @@ class SipCall:
             if not data.strip():
                 return None  # keep-alive
             msg = SipMessage.parse(data)
+        _trace(self.t.uri, "←", msg=msg)
         if msg.method:  # request from the far end
             self._handle_request(msg, addr)
             return None
@@ -389,6 +416,8 @@ class SipCall:
             log.info("%s: far end hung up", self.t.uri)
         else:
             self._bye()
+        if TRACE:
+            log.info("[call trace] %s: %d audio packets came back from the phone during the call", self.t.uri, self.heard)
         return True
 
     def _watch(self):
@@ -421,6 +450,8 @@ class SipCall:
                 _, addr = self.rtp_sock.recvfrom(2048)
             except OSError:
                 continue
+            if addr[0] in allowed:
+                self.heard += 1
             if addr[0] in allowed and addr != dests[0]:
                 log.info("%s: the phone's audio comes from %s:%s, sending there", self.t.uri, *addr)
                 dests[0] = addr
