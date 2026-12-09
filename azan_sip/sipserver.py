@@ -659,6 +659,11 @@ def check_targets(targets: list) -> None:
 # every new call until none of its calls is up any more. Handsets that are on pick up in about a second.
 SAME_DEVICE_ANSWER = 4.0
 SAME_DEVICE_IDLE = 1.5    # after hanging up every line on a base, before calling them again
+SAME_DEVICE_BUSY = (5.0, 10.0)   # longer waits when the same line only rings again right after that
+# lines (usernames) of shared devices that looked off lately: called last from then on, so a handset that stays
+# off doesn't hold up the others at the next azan. Forgotten once a line called after it picks up, or after a day.
+_LOOKS_OFF: dict[str, float] = {}
+LOOKS_OFF_FOR = 24 * 3600
 SAME_DEVICE_PAUSE = 0.5   # after a line on a shared device has picked up, before calling the next one
 
 
@@ -724,43 +729,59 @@ class ServerTarget:
             """Several lines on one device (DECT handsets on one base, which all sign in from the base's address):
             called one at a time, each once the one before has picked up, because a base that gets them together
             auto-answers only one. A W60B also "answers" the line of a handset that's off, and after that only
-            rings every new call until the base has no call up at all. So when a line only rings, the line that
-            picked up just before it is the one that's off: hang up every line on the base, wait for it to be
-            free, and call them all again with that one last, where it can't hold up the others."""
+            rings every new call until it's free again. So when a line only rings, the line that picked up just
+            before it is the one that's off: hang up every line on the base, wait for it to be free, and call
+            them all again with that one last, where it can't hold up the others. Lines that looked off before
+            are called last straight away."""
             ring = min(self.ring_timeout, SAME_DEVICE_ANSWER)
+            name = lambda k: lines[k][0].username
+            for u, t in list(_LOOKS_OFF.items()):
+                if time.time() - t > LOOKS_OFF_FOR:
+                    _LOOKS_OFF.pop(u, None)
+            order = sorted(range(len(lines)), key=lambda k: (name(k) in _LOOKS_OFF, _LOOKS_OFF.get(name(k), 0)))
             calls: dict[int, tuple] = {}
-            last: list[int] = []        # lines that look off: called after all the others
-            rang: set[int] = set()      # lines that already only rang once
+            last: list[int] = []        # lines that looked off this time: called after all the others
+            rang: dict[int, int] = {}   # how often a line only rang
             while not stop.is_set():
                 up: list[int] = []      # lines that picked up this round, in order
                 stuck = None
-                for i in [k for k in range(len(lines)) if k not in last]:
+                for i in [k for k in order if k not in last]:
                     if up and stop.wait(SAME_DEVICE_PAUSE):
                         break
                     calls[i] = line(*lines[i], ring)
                     settle(calls[i][0])
                     if calls[i][0].answered.is_set():
+                        for k in up:    # one picked up after it, so it isn't off
+                            _LOOKS_OFF.pop(name(k), None)
                         up.append(i)
                     elif stop.is_set():
                         break
-                    elif up and i not in rang:
+                    elif (up or rang) and rang.get(i, 0) <= len(SAME_DEVICE_BUSY):
                         stuck = i
                         break
-                    # the first line, or one that only rang again on a free base, just doesn't answer: carry on
+                    # the very first line, or one that keeps only ringing: carry on
                 if stuck is None or stop.is_set():
                     break
-                off = up[-1]
-                rang.add(stuck)
-                last.append(off)
-                log.info("[%s] %s only rang after %s picked up, so %s looks off: hanging up this base's calls and "
-                         "calling them again, %s last", self.name, lines[stuck][0].username,
-                         lines[off][0].username, lines[off][0].username, lines[off][0].username)
+                again = rang.get(stuck, 0)
+                rang[stuck] = again + 1
+                if up and not again:
+                    off = up[-1]
+                    last.append(off)
+                    _LOOKS_OFF[name(off)] = time.time()
+                    wait = SAME_DEVICE_IDLE
+                    log.info("[%s] %s only rang after %s picked up, so %s looks off: hanging up this base's calls "
+                             "and calling them again, %s last", self.name, name(stuck), name(off), name(off),
+                             name(off))
+                else:
+                    wait = SAME_DEVICE_BUSY[max(again - 1, 0)]
+                    log.info("[%s] %s only rang again: the base is still busy, so hanging up its calls and waiting "
+                             "%.0f seconds before calling them again", self.name, name(stuck), wait)
                 for c, th, _ in calls.values():
                     c.hang_up()
                 for c, th, _ in calls.values():
                     th.join(timeout=5)
                 calls.clear()
-                if stop.wait(SAME_DEVICE_IDLE):
+                if stop.wait(wait):
                     break
             for i in last:   # the ones that look off, in case one of them is there after all
                 if stop.is_set() or (calls and stop.wait(SAME_DEVICE_PAUSE)):
