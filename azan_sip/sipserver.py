@@ -658,8 +658,10 @@ def check_targets(targets: list) -> None:
 # line of a handset that's off or flat, sends sound back as if it were there, and from then on only rings
 # every new call until none of its calls is up any more. Handsets that are on pick up in about a second.
 SAME_DEVICE_ANSWER = 4.0
-SAME_DEVICE_IDLE = 1.5    # after hanging up every line on a base, before calling them again
-SAME_DEVICE_BUSY = (5.0, 10.0)   # longer waits when the same line only rings again right after that
+SAME_DEVICE_IDLE = 3.0    # after hanging up every line on a base, before calling them again
+# longer waits when a line only rings again after that: a W60B can stay busy for 20 seconds after a handset
+# that's off was hung up
+SAME_DEVICE_BUSY = (5.0, 10.0, 15.0)
 # lines (usernames) of shared devices that looked off lately: called last from then on, so a handset that stays
 # off doesn't hold up the others at the next azan. Forgotten once a line called after it picks up, or after a day.
 _LOOKS_OFF: dict[str, float] = {}
@@ -745,6 +747,7 @@ class ServerTarget:
             calls: dict[int, tuple] = {}
             last: list[int] = []        # lines that looked off this time: called after all the others
             rang: dict[int, int] = {}   # how often a line only rang
+            good: set[int] = set()      # lines that picked up before the base got stuck: not off
             while not stop.is_set():
                 up: list[int] = []      # lines that picked up this round, in order
                 stuck = None
@@ -773,8 +776,9 @@ class ServerTarget:
                     break
                 again = rang.get(stuck, 0)
                 rang[stuck] = again + 1
-                if up and not again:
+                if up and not again and up[-1] not in good:
                     off = up[-1]
+                    good.update(up[:-1])
                     last.append(off)
                     _LOOKS_OFF[name(off)] = time.time()
                     wait = SAME_DEVICE_IDLE
@@ -783,7 +787,7 @@ class ServerTarget:
                              name(off))
                 else:
                     wait = SAME_DEVICE_BUSY[max(again - 1, 0)]
-                    log.info("[%s] %s only rang again: the base is still busy, so hanging up its calls and waiting "
+                    log.info("[%s] %s only rang: the base is still busy from before, so hanging up its calls and waiting "
                              "%.0f seconds before calling them again", self.name, name(stuck), wait)
                 for c, th, _ in calls.values():
                     c.hang_up()
