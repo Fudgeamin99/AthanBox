@@ -1660,6 +1660,8 @@ function pageSettings(){
     <div class="field"><label>Test chime length (seconds)</label><input type="number" min="2" max="120" data-path="general.test_chime_seconds" data-kind="num" placeholder="6" value="${val("general.test_chime_seconds")}"></div>
     <div class="field"><label>Test chime volume: <span id="chv">${(+CFG.general.test_chime_volume_db||0)>0?"+":""}${+CFG.general.test_chime_volume_db||0} dB</span></label>
       <input type="range" min="-12" max="12" step="1" data-path="general.test_chime_volume_db" data-kind="num" value="${+CFG.general.test_chime_volume_db||0}" oninput="$('#chv').textContent=(this.value>0?'+':'')+this.value+' dB'"></div>
+    ${subSite() ? "" : `<div class="field"><div class="toggle-row"><div class="t">Record calls in the Activity log</div>${sw("general.call_trace", !!CFG.general.call_trace)}</div>
+      <div class="hint">Writes every message between AthanBox and the phones during a call, and how much sound came back, to the Activity log below. For finding out why a phone or cordless handset doesn't pick up. Leave it off otherwise: it fills the log quickly.</div></div>`}
   </div><div class="row"><button class="btn" onclick="test({source:'tone',label:'Test chime'})">${ICON.play} Test chime</button><button class="btn" onclick="test({source:'dhuhr',seconds:'default',label:'Azan test'})">${ICON.play} Test azan</button><button class="btn danger" onclick="stopAudio()">${ICON.stop} Stop</button>
     <span class="muted">Save changes first to test with new values.</span></div></div>
   <div class="card"><h2>Network</h2><div class="grid2">

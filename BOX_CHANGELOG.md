@@ -6,6 +6,12 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.1 - Record calls in the Activity log
+
+- **Record calls in the Activity log:** a new switch in Settings, under **Testing and calls**. With it on, every message between AthanBox and the phones during a call goes to the Activity log (what AthanBox sent, and what the phone or base answered, with its software version and sound details), plus how much sound came back from the phone. It's for finding out why a phone or a cordless handset doesn't pick up, such as a W60B handset not answering while another handset is off. Leave it off otherwise: it fills the log quickly. Calls work exactly as before.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.0 - Update the TV screens from the control panel
 
 - **Screen updates:** a new card on the **TV app** page, under TV screens. It lists each Wyse screen (AthanBox Client) and each Android TV app with the version it runs and the newest one, and **Update** next to a screen, or **Update all screens** for every screen that's behind. iPads and browsers aren't listed: they get every change with AthanBox itself.
