@@ -35,8 +35,10 @@ def is_multicast(ip: str) -> bool:
 
 
 def stream(payload: bytes, dests: list[tuple[str, int]], pt: int, stop: threading.Event | None = None,
-           sock: socket.socket | None = None, ttl: int = 4, interface: str | None = None) -> int:
-    """Send `payload` as an RTP stream to every destination. Blocks until done. Returns packets sent."""
+           sock: socket.socket | None = None, ttl: int = 4, interface: str | None = None,
+           hold: threading.Event | None = None) -> int:
+    """Send `payload` as an RTP stream to every destination. Blocks until done. Returns packets sent.
+    hold: send silence until it's set, then the payload (several calls started together)."""
     own = sock is None
     if own:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
@@ -52,13 +54,19 @@ def stream(payload: bytes, dests: list[tuple[str, int]], pt: int, stop: threadin
     filler = payload[-1:] or b"\xff"
     sent = 0
     nxt = time.monotonic()
-    try:
+    silence = (b"\xd5" if pt == 8 else b"\xff") * FRAME   # G.711 A-law / u-law silence
+
+    def chunks():
+        while hold is not None and not hold.is_set():
+            yield silence
         for off in range(0, len(payload), FRAME):
+            chunk = payload[off:off + FRAME]
+            yield chunk + filler * (FRAME - len(chunk)) if len(chunk) < FRAME else chunk
+
+    try:
+        for chunk in chunks():
             if stop.is_set():
                 break
-            chunk = payload[off:off + FRAME]
-            if len(chunk) < FRAME:
-                chunk += filler * (FRAME - len(chunk))
             marker = 0x80 if sent == 0 else 0
             hdr = struct.pack("!BBHII", 0x80, marker | pt, seq & 0xFFFF, ts & 0xFFFFFFFF, ssrc)
             pkt = hdr + chunk

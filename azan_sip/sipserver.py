@@ -706,7 +706,7 @@ class ServerTarget:
         from concurrent.futures import ThreadPoolExecutor
         codecs = [self.codec] + [c for c in ("PCMU", "PCMA") if c != self.codec]
 
-        def line(acct, b, ring_timeout) -> tuple[SipCall, threading.Thread, list]:
+        def line(acct, b, ring_timeout, hold=None) -> tuple[SipCall, threading.Thread, list]:
             """Start calling one line in the background: (the call, its thread, [result once it's over])."""
             _, host, port = _contact_hostport(b.contact)
             user = acct.dial or _contact_user(b.contact) or acct.username   # no number: call the device itself
@@ -715,6 +715,7 @@ class ServerTarget:
                                codecs=codecs, ring_timeout=ring_timeout,
                                local_ip=self.local_ip or rtp.local_ip_for(b.addr[0]))
             c = SipCall(target, clip.get, stop, transport=ServerCallTransport(server, b.addr))
+            c.hold = hold
             out: list = []
             th = threading.Thread(target=lambda: out.append(c.run()), daemon=True)
             th.start()
@@ -732,13 +733,15 @@ class ServerTarget:
             rings every new call until it's free again. So when a line only rings, the line that picked up just
             before it is the one that's off: hang up every line on the base, wait for it to be free, and call
             them all again with that one last, where it can't hold up the others. Lines that looked off before
-            are called last straight away."""
+            are called last straight away. Every line gets silence until all of them have been called, and then
+            the audio starts on all of them at once, so the handsets play together and nobody hears a restart."""
             ring = min(self.ring_timeout, SAME_DEVICE_ANSWER)
             name = lambda k: lines[k][0].username
             for u, t in list(_LOOKS_OFF.items()):
                 if time.time() - t > LOOKS_OFF_FOR:
                     _LOOKS_OFF.pop(u, None)
             order = sorted(range(len(lines)), key=lambda k: (name(k) in _LOOKS_OFF, _LOOKS_OFF.get(name(k), 0)))
+            go = threading.Event()      # set once every line has been called: the audio starts everywhere
             calls: dict[int, tuple] = {}
             last: list[int] = []        # lines that looked off this time: called after all the others
             rang: dict[int, int] = {}   # how often a line only rang
@@ -748,7 +751,7 @@ class ServerTarget:
                 for i in [k for k in order if k not in last]:
                     if up and stop.wait(SAME_DEVICE_PAUSE):
                         break
-                    calls[i] = line(*lines[i], ring)
+                    calls[i] = line(*lines[i], ring, go)
                     settle(calls[i][0])
                     if calls[i][0].answered.is_set():
                         for k in up:    # one picked up after it, so it isn't off
@@ -786,8 +789,12 @@ class ServerTarget:
             for i in last:   # the ones that look off, in case one of them is there after all
                 if stop.is_set() or (calls and stop.wait(SAME_DEVICE_PAUSE)):
                     break
-                calls[i] = line(*lines[i], ring)
+                calls[i] = line(*lines[i], ring, go)
                 settle(calls[i][0])
+            go.set()
+            n = sum(1 for c, _, _ in calls.values() if c.answered.is_set() and not c.done.is_set())
+            if n and not stop.is_set():
+                log.info("[%s] starting the audio on %d line%s together", self.name, n, "" if n == 1 else "s")
             out = []
             for k in range(len(lines)):
                 if k in calls:
