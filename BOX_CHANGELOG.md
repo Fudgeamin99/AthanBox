@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.4 - Cordless handsets: remember the one that's off
+
+- **Cordless handsets on one base (W60B with W56H):** your 0.14.3 tests showed the base can stay busy for a few seconds after AthanBox hangs up, mostly when tests run back to back. Then the handsets rang again instead of picking up, and handset 1 missed out. Now, when a handset only rings again right after the base was freed, AthanBox waits longer (5 seconds, then 10) and tries again.
+- AthanBox now remembers a handset that looked off and calls it last from the start at the next azan or test, so the others pick up straight away without any restart. A handset that's back on still gets called, just last. AthanBox forgets it once a handset called after it picks up, after a day, or when AthanBox restarts.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.3 - Cordless handsets: the ones after a handset that's off pick up again
 
 - **Cordless handsets on one base (W60B with W56H):** your recordings of 0.14.2 showed the base keeps only ringing new calls until *none* of its calls is up, so hanging up just the handset that's off wasn't enough while the first handset was still playing. Now, when a handset only rings, AthanBox hangs up every call on that base, waits a moment for it to be free, and calls them all again with the handset that's off last, where it can't hold up the others. The handsets that had already picked up start the azan again from the beginning, so they lose about 8 seconds once.
