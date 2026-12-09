@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.9 - Cordless handsets: at most 4 per base
+
+- **Cordless handsets on one base (W60B with W56H):** a W60B only takes 4 calls at once, even on its newest firmware (77.85.0.160): it turns down a 5th and 6th handset, or leaves them ringing. AthanBox now stops once 4 handsets on a base are playing, instead of restarting the calls to try to reach more. The 4 handsets start the azan together as before. A handset that looks off is skipped when 4 others are already playing.
+- To have more than 4 handsets play, use a second base: each base gets its own 4 calls, and AthanBox calls all bases at the same time.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.8 - Cordless handsets: more patience after a handset that's off
 
 - **Cordless handsets on one base (W60B with W56H):** on the newer W60B firmware (77.85.0.160), the base can stay busy for up to 20 seconds after AthanBox hangs up the call to a handset that's off. AthanBox used to take a handset that rang during that time as a sign of another handset that's off, so it could call a working handset "off" and leave it out. Now a handset that already picked up before the base got stuck is never called off, and AthanBox waits longer for the base (3 seconds, then up to 5, 10 and 15) before trying again.
