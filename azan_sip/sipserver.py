@@ -658,6 +658,7 @@ def check_targets(targets: list) -> None:
 # line of a handset that's off or flat, sends sound back as if it were there, and from then on only rings
 # every new call until none of its calls is up any more. Handsets that are on pick up in about a second.
 SAME_DEVICE_ANSWER = 4.0
+SAME_DEVICE_MAX = 4       # calls a cordless base takes at once (a W60B turns down or only rings a 5th)
 SAME_DEVICE_IDLE = 3.0    # after hanging up every line on a base, before calling them again
 # longer waits when a line only rings again after that: a W60B can stay busy for 20 seconds after a handset
 # that's off was hung up
@@ -752,6 +753,10 @@ class ServerTarget:
                 up: list[int] = []      # lines that picked up this round, in order
                 stuck = None
                 for i in [k for k in order if k not in last]:
+                    if len(up) >= SAME_DEVICE_MAX:
+                        log.info("[%s] %d handsets are playing, as many as the base takes at once: not calling %s",
+                                 self.name, len(up), ", ".join(name(k) for k in order if k not in up and k not in last))
+                        break
                     if up and stop.wait(SAME_DEVICE_PAUSE):
                         break
                     calls[i] = line(*lines[i], ring, go)
@@ -797,6 +802,8 @@ class ServerTarget:
                 if stop.wait(wait):
                     break
             for i in last:   # the ones that look off, in case one of them is there after all
+                if sum(1 for c, _, _ in calls.values() if c.answered.is_set()) >= SAME_DEVICE_MAX:
+                    break
                 if stop.is_set() or (calls and stop.wait(SAME_DEVICE_PAUSE)):
                     break
                 calls[i] = line(*lines[i], ring, go)
