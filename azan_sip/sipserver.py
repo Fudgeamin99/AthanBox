@@ -660,7 +660,7 @@ def check_targets(targets: list) -> None:
 SAME_DEVICE_ANSWER = 4.0
 SAME_DEVICE_MAX = 4       # calls a cordless base takes at once (a W60B turns down or only rings a 5th)
 # bases known to take more calls at once, by the model in their User-Agent (such as "Yealink W70B 146.85.0.20")
-SAME_DEVICE_MAX_BY_MODEL = {"W70B": 10}
+SAME_DEVICE_MAX_BY_MODEL = {"W70B": 5}   # a W70B (146.87.0.30) turns down a 6th with 404
 
 
 def base_max(user_agent: str | None) -> int:
