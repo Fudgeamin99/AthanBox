@@ -879,7 +879,7 @@ function fromEdit(e){
       if(mac){ if(!/^[0-9a-f]{12}$/.test(mac)) throw new Error(`${a.mac} isn't a MAC address. It looks like 80:5E:C0:12:34:56, on a sticker under the phone or base`); x.mac=mac.match(/../g).join(":").toUpperCase(); }
       if(line){ const n=parseInt(line,10); if(!(n>=1&&n<=16)) throw new Error(`The line for ${x.username} must be between 1 and 16`); x.line=n; }
       const hs=String(a.handset||"").trim();
-      if(hs){ const n=parseInt(hs,10); if(!(n>=1&&n<=8)) throw new Error(`The handset for ${x.username} must be between 1 and 8`); if(!x.mac) throw new Error(`Type the base's MAC address for ${x.username}, so its handset can be set`); x.handset=n; }
+      if(hs){ const n=parseInt(hs,10); if(!(n>=1&&n<=10)) throw new Error(`The handset for ${x.username} must be between 1 and 10`); if(!x.mac) throw new Error(`Type the base's MAC address for ${x.username}, so its handset can be set`); x.handset=n; }
       const keep=String(a.keep_lines||"").split(/[\s,]+/).filter(Boolean).map(v=>parseInt(v,10));
       if(keep.some(n=>!(n>=1&&n<=16))) throw new Error(`Other lines on the base are line numbers from 1 to 16, such as 1 or 1, 2`);
       if(hs&&keep.length) x.keep_lines=[...new Set(keep)].sort((p,q)=>p-q);
@@ -1081,12 +1081,12 @@ function provDraftHTML(){
     <div class="field"><span class="lbl">What is it?</span><div class="seg" role="radiogroup" aria-label="What is it?">
       <label><input type="radio" name="pd-kind" ${d.cordless?"":"checked"} onchange="provKind(false)">Desk phone</label>
       <label><input type="radio" name="pd-kind" ${d.cordless?"checked":""} onchange="provKind(true)">Yealink cordless base</label></div>
-      ${d.cordless?'<div class="hint" style="margin-top:4px">W60B, W52P, W56P and others. Each AthanBox number rings its own handset only, so that handset picks up the azan by itself.</div>':""}</div>
+      ${d.cordless?'<div class="hint" style="margin-top:4px">W60B (up to 8 handsets), W70B (up to 10), W52P, W56P and others. Each AthanBox number rings its own handset only, so that handset picks up the azan by itself.</div>':""}</div>
     <div class="row" style="justify-content:space-between;margin:4px 0 2px"><h3 style="margin:0;font-size:15px">Numbers on this phone</h3><button class="btn small" onclick="provAddRow()">+ Add ${slot.toLowerCase()}</button></div>
     <div class="hint" style="margin:0 0 6px">Pick an extension for each ${slot.toLowerCase()}. <b>+ New extension</b> makes one with its own number and password.</div>
     <div class="provline head"><span>${slot}</span><span>AthanBox number (extension)</span><span>Status</span><span></span></div>
     ${d.rows.map((x,i)=>{ const l=lines[String(x.username).toLowerCase()];
-      return `<div class="provline"><select aria-label="${slot}" onchange="PV.draft.rows[${i}].n=this.value">${Array.from({length:d.cordless?8:16},(_,j)=>`<option value="${j+1}" ${String(x.n)===String(j+1)?"selected":""}>${slot} ${j+1}</option>`).join("")}</select>
+      return `<div class="provline"><select aria-label="${slot}" onchange="PV.draft.rows[${i}].n=this.value">${Array.from({length:d.cordless?10:16},(_,j)=>`<option value="${j+1}" ${String(x.n)===String(j+1)?"selected":""}>${slot} ${j+1}</option>`).join("")}</select>
         <select aria-label="Number for ${slot.toLowerCase()} ${esc(x.n)}" onchange="PV.draft.rows[${i}].username=this.value;provRedraw()">${provExtOptions(x.username)}</select>
         <span>${l?(l.signed_in?'<span class="pill ok">Signed in</span>':'<span class="pill">Not yet</span>'):x.username==="new"?'<span class="pill">New</span>':""}</span>
         <button class="btn small" aria-label="Remove this ${slot.toLowerCase()}" onclick="PV.draft.rows.splice(${i},1);provRedraw()">✕</button></div>`; }).join("")||`<p class="muted" style="margin:8px 0">No numbers yet. Press <b>+ Add ${slot.toLowerCase()}</b>.</p>`}
@@ -1111,7 +1111,7 @@ function provModalHTML(){
 }
 function provRedraw(){ const el=$("#provdraft"); if(el) el.innerHTML=provDraftHTML(); }
 function provKind(c){ const d=PV.draft; if(d.cordless===c) return; d.cordless=c; d.rows.forEach((x,i)=>x.n=String(i+1)); provRedraw(); }
-function provAddRow(){ const d=PV.draft, used=new Set(d.rows.map(x=>+x.n)); let n=1; while(used.has(n)) n++; if(n>(d.cordless?8:16)) return toast(d.cordless?"A base takes up to 8 handsets":"A phone takes up to 16 lines","bad"); d.rows.push({n:String(n), username:"new"}); provRedraw(); }
+function provAddRow(){ const d=PV.draft, used=new Set(d.rows.map(x=>+x.n)); let n=1; while(used.has(n)) n++; if(n>(d.cordless?10:16)) return toast(d.cordless?"A base takes up to 10 handsets (a W60B 8)":"A phone takes up to 16 lines","bad"); d.rows.push({n:String(n), username:"new"}); provRedraw(); }
 function provApplyConfig(r){ if(!r.config) return; CFG=r.config; normalize(CFG); SAVED=JSON.stringify(CFG); dirty(); }
 async function provSave(){
   if(isDirty()) return toast("Save or discard your other changes first, then save the phone.","bad");
@@ -1275,7 +1275,7 @@ function guideHTML(){
   <details><summary>Snom (multicast)</summary><p>Advanced → Audio → <b>Multicast Addresses</b>: <span class="kbd">${esc(addr)}</span>.</p></details>
   <details><summary>Cisco MPP / SPA (multicast)</summary><p>Voice → Phone → <b>Multiple Paging Group Parameters</b> → Group 1 Paging Script: <span class="kbd">pggrp=${esc(addr)};name=Azan;num=800;listen=yes;</span></p></details>
   <details><summary>Poly / Polycom (direct calls)</summary><p>Poly's group paging isn't standard RTP multicast, so use <b>Call each phone directly</b>. On the phones set <span class="kbd">voIpProt.SIP.alertInfo.1.value = alert-autoanswer</span> and <span class="kbd">voIpProt.SIP.alertInfo.1.class = autoAnswer</span>, and allow calls to the IP address.</p></details>
-  <details><summary>Yealink cordless (W52P, W56P, W60B DECT)</summary><p>The cordless handsets (W52H, W56H, W59R and others) pick up the azan by themselves only when both of these are true:<br>
+  <details><summary>Yealink cordless (W52P, W56P, W60B, W70B DECT)</summary><p>The cordless handsets (W52H, W56H, W59R, W73H and others) pick up the azan by themselves only when both of these are true:<br>
     1. <b>Auto Intercom is on, on every handset.</b> On each handset: Menu → Settings → Telephony → <b>Auto Intercom</b> → <b>On (Beep Off)</b> (or On (Beep On) for a short beep first). It is set on each handset on its own.<br>
     2. <b>The line the azan comes in on rings only that one handset.</b> When a line rings several handsets, the base rings them all and none picks up by itself. So give each handset its own line: add one account per handset under <b>Desk phones sign in to AthanBox</b>, register each on the base's web page under Account → Register (Account 1, 2, 3...), and set each account's <b>Incoming Lines</b> to just its handset (on the handset: Menu → Settings → Telephony → Incoming Lines, base PIN 0000 by default).<br>
     <b>Easiest:</b> on <b>Phones › Remote provisioning</b>, press <b>+ Add MAC address</b>, type the base's MAC address and choose <b>Yealink cordless base</b>. AthanBox makes one extension per handset, and the base gets each line set to ring its own handset, with Auto Intercom on, from the link.<br>
