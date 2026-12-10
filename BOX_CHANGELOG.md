@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.10 - Yealink W70B cordless base
+
+- **Yealink W70B:** Remote provisioning now takes up to 10 handsets on a cordless base (a W70B takes 10, a W60B 8). Add the W70B on the Remote provisioning page like the W60B: turn on Cordless, type its MAC address and pick its handsets. It gets the same settings: Auto Intercom, each AthanBox line ringing its own handset only, speaker at full volume and the clock.
+- **Calls at once:** AthanBox now reads the base's model when it signs in. A W70B gets up to 10 calls at once; a W60B and any other base stay at 4. If a W70B turns down a call because it's full, AthanBox logs how many it took, so the real limit shows in the log.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.9 - Cordless handsets: at most 4 per base
 
 - **Cordless handsets on one base (W60B with W56H):** a W60B only takes 4 calls at once, even on its newest firmware (77.85.0.160): it turns down a 5th and 6th handset, or leaves them ringing. AthanBox now stops once 4 handsets on a base are playing, instead of restarting the calls to try to reach more. The 4 handsets start the azan together as before. A handset that looks off is skipped when 4 others are already playing.

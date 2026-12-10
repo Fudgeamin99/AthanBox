@@ -37,7 +37,7 @@ _KEY = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 _HOST = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
 MAX_TRIES, TRY_WINDOW, LOCKOUT = 10, 600, 900   # wrong keys from one address before it is refused for a while
 MAX_LINES = 16
-MAX_HANDSETS = 8   # a Yealink DECT base (W60B and others) takes up to 8 handsets
+MAX_HANDSETS = 10  # a Yealink DECT base takes up to 8 handsets (W60B) or 10 (W70B)
 
 
 def new_key() -> str:
@@ -155,8 +155,9 @@ def add_phone(cfg: dict, phone_mac: str, name: str = "", lines: int = 1, first_l
     m = mac(phone_mac)
     if not m:
         raise ValueError("Type the phone's MAC address. It looks like 80:5E:C0:12:34:56, on a sticker under the phone or base")
-    if not 1 <= lines <= 8:
-        raise ValueError("Choose 1 to 8 handsets" if cordless else "Choose 1 to 8 lines")
+    top = MAX_HANDSETS if cordless else 8
+    if not 1 <= lines <= top:
+        raise ValueError(f"Choose 1 to {top} handsets" if cordless else "Choose 1 to 8 lines")
     keep_list = keep_lines(keep)
     targets = cfg.setdefault("targets", [])
     t = next((x for x in targets if x.get("type") == "phones"), None)
@@ -457,7 +458,7 @@ def clock(cfg: dict, now: datetime | None = None) -> dict:
 
 # ------------------------------------------------------------------ brands
 class Yealink:
-    """Yealink desk phones and DECT bases (such as the W60B with W52H/W56H handsets). The phone asks for
+    """Yealink desk phones and DECT bases (such as the W60B and W70B with W52H/W56H/W73H handsets). The phone asks for
     y0000000000XX.cfg (settings for every phone of its model) and then <mac>.cfg (its own)."""
     name = "Yealink"
     common = re.compile(r"^y0{6,}[0-9a-f]{2,4}\.cfg$")

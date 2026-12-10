@@ -659,6 +659,15 @@ def check_targets(targets: list) -> None:
 # every new call until none of its calls is up any more. Handsets that are on pick up in about a second.
 SAME_DEVICE_ANSWER = 4.0
 SAME_DEVICE_MAX = 4       # calls a cordless base takes at once (a W60B turns down or only rings a 5th)
+# bases known to take more calls at once, by the model in their User-Agent (such as "Yealink W70B 146.85.0.20")
+SAME_DEVICE_MAX_BY_MODEL = {"W70B": 10}
+
+
+def base_max(user_agent: str | None) -> int:
+    """How many calls a cordless base takes at once, from its User-Agent: SAME_DEVICE_MAX unless it's a model
+    known to take more."""
+    ua = (user_agent or "").upper()
+    return next((n for m, n in SAME_DEVICE_MAX_BY_MODEL.items() if re.search(rf"\b{m}\b", ua)), SAME_DEVICE_MAX)
 SAME_DEVICE_IDLE = 3.0    # after hanging up every line on a base, before calling them again
 # longer waits when a line only rings again after that: a W60B can stay busy for 20 seconds after a handset
 # that's off was hung up
@@ -739,6 +748,7 @@ class ServerTarget:
             are called last straight away. Every line gets silence until all of them have been called, and then
             the audio starts on all of them at once, so the handsets play together and nobody hears a restart."""
             ring = min(self.ring_timeout, SAME_DEVICE_ANSWER)
+            cap = base_max(lines[0][1].user_agent)
             name = lambda k: lines[k][0].username
             for u, t in list(_LOOKS_OFF.items()):
                 if time.time() - t > LOOKS_OFF_FOR:
@@ -753,7 +763,7 @@ class ServerTarget:
                 up: list[int] = []      # lines that picked up this round, in order
                 stuck = None
                 for i in [k for k in order if k not in last]:
-                    if len(up) >= SAME_DEVICE_MAX:
+                    if len(up) >= cap:
                         log.info("[%s] %d handsets are playing, as many as the base takes at once: not calling %s",
                                  self.name, len(up), ", ".join(name(k) for k in order if k not in up and k not in last))
                         break
@@ -802,7 +812,7 @@ class ServerTarget:
                 if stop.wait(wait):
                     break
             for i in last:   # the ones that look off, in case one of them is there after all
-                if sum(1 for c, _, _ in calls.values() if c.answered.is_set()) >= SAME_DEVICE_MAX:
+                if sum(1 for c, _, _ in calls.values() if c.answered.is_set()) >= cap:
                     break
                 if stop.is_set() or (calls and stop.wait(SAME_DEVICE_PAUSE)):
                     break
