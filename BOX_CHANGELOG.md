@@ -6,10 +6,10 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.14.11 - Yealink W70B: 5 handsets at once
+## 0.14.11 - Cordless bases: narrowband audio for more handsets at once
 
-- **Cordless handsets on a W70B:** in testing, a W70B (firmware 146.87.0.30) takes 5 calls at once and turns down a 6th with "404 Not Found", well under the 20 in its datasheet. AthanBox now stops once 5 handsets on a W70B are playing, so it doesn't try a 6th. A W60B stays at 4. The handsets start the azan together as before.
-- To have more handsets play, use a second base: each base gets its own calls, and AthanBox calls all bases at the same time.
+- **Cordless handsets (W70B, W60B):** a DECT base fits only half as many calls at once on wideband (HD) audio. Yealink says a W70B takes 5 handsets on wideband and 10 on narrowband, and testing showed exactly 5 on a W70B and 4 on a W60B. Remote provisioning now sets AthanBox's lines on a cordless base to narrowband only (G.711, PCMU and PCMA). The azan is narrowband anyway, so it sounds the same. The base's other lines, such as your phone system's line 1, keep their codecs.
+- After updating, press **Update now** for the base on the Phones page (or reboot the base) so it picks up the new settings, then try a test with all handsets on. A W70B can now try up to 10 handsets; a W60B stays at 4 until a test shows it takes more.
 - **Debian:** update as usual in Settings → Updates. Nothing else changes.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
 

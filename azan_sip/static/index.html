@@ -1081,7 +1081,7 @@ function provDraftHTML(){
     <div class="field"><span class="lbl">What is it?</span><div class="seg" role="radiogroup" aria-label="What is it?">
       <label><input type="radio" name="pd-kind" ${d.cordless?"":"checked"} onchange="provKind(false)">Desk phone</label>
       <label><input type="radio" name="pd-kind" ${d.cordless?"checked":""} onchange="provKind(true)">Yealink cordless base</label></div>
-      ${d.cordless?'<div class="hint" style="margin-top:4px">W60B (up to 8 handsets), W70B (up to 10, 5 play at once), W52P, W56P and others. Each AthanBox number rings its own handset only, so that handset picks up the azan by itself.</div>':""}</div>
+      ${d.cordless?'<div class="hint" style="margin-top:4px">W60B (up to 8 handsets), W70B (up to 10), W52P, W56P and others. Each AthanBox number rings its own handset only, so that handset picks up the azan by itself.</div>':""}</div>
     <div class="row" style="justify-content:space-between;margin:4px 0 2px"><h3 style="margin:0;font-size:15px">Numbers on this phone</h3><button class="btn small" onclick="provAddRow()">+ Add ${slot.toLowerCase()}</button></div>
     <div class="hint" style="margin:0 0 6px">Pick an extension for each ${slot.toLowerCase()}. <b>+ New extension</b> makes one with its own number and password.</div>
     <div class="provline head"><span>${slot}</span><span>AthanBox number (extension)</span><span>Status</span><span></span></div>

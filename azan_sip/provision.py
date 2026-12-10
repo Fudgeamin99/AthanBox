@@ -532,6 +532,12 @@ class Yealink:
         if handsets:
             out.append("# Cordless handsets: each AthanBox line rings its own handset only, so it picks up by itself")
             out += [f"handset.{h}.incoming_lines = {','.join(str(x) for x in sorted(ls))}" for h, ls in sorted(handsets.items())]
+            # A DECT base fits half as many calls at once on wideband (HD) audio: a W70B 5 handsets instead of 10,
+            # a W60B 4 instead of 8. The azan is narrowband anyway, so its lines offer only G.711 (PCMU, PCMA)
+            out.append("# Narrowband only on AthanBox's lines, so the base can play the azan on more handsets at once")
+            for line in sorted({ln for ln, a, _t in lines if str(a.get("handset") or "").isdigit()}):
+                out += [f"account.{line}.codec.{c}.enable = {1 if c in ('pcmu', 'pcma') else 0}"
+                        for c in ("pcmu", "pcma", "g722", "opus", "amrwb", "amr", "g729", "g726_32", "ilbc")]
             # cordless bases only (desk phones keep their own speaker volume)
             out += ["# Speaker at full volume at the start of every call, so the azan plays loud",
                     "voice.handfree.autoreset_spk_vol = 15"]
