@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, gold, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -339,6 +339,7 @@ class Service:
         self.wizard = {"rev": 0, "state": None, "driver": ""}  # first-time setup, shared by the screen and phones
         self.live = live.LiveRelay(lambda: self.live_url)
         self.crypto = crypto.Prices()   # the Crypto view on the prayer-times screen
+        self.gold = gold.Gold()   # the Gold view on the prayer-times screen
         self.cams = cameras.Relay()     # Reolink cameras on the prayer-times screen
         self.bells = cameras.Doorbells(self.doorbell)   # and the doorbells among them
         self.cam_event: dict | None = None   # the last doorbell press, for screens to show the camera
@@ -375,6 +376,8 @@ class Service:
         live.check_url((cfg.get("live") or {}).get("url", ""))   # raises with a friendly message
         if "crypto" in cfg:
             cfg["crypto"] = crypto.clean(cfg["crypto"])
+        if "gold" in cfg:
+            cfg["gold"] = gold.clean(cfg["gold"])
         if "cameras" in cfg:
             cfg["cameras"] = cameras.clean(cfg["cameras"])
         if "quran_line" in cfg:
@@ -1053,6 +1056,7 @@ class Service:
                   "look": look.display(self.cfg),  # theme and layout of the prayer-times screen
                   "live": self.live_screen(),
                   "crypto_button": crypto.clean(self.cfg.get("crypto"))["button"],   # the Crypto button on screens
+                  "gold_button": gold.clean(self.cfg.get("gold"))["button"],   # the Gold button on screens
                   "cameras": cameras.for_screens(self.cfg.get("cameras")),   # a Camera button for each (names only)
                   "camera_event": self.camera_event(),   # a doorbell press: screens show that camera
                   "quran_now": quranline.line(self.code).now_playing(),   # Quran by phone: what the playlist station is playing
@@ -1192,6 +1196,7 @@ class Service:
                 "live_default": live.DEFAULT_URL,
                 "crypto_popular": [{"id": i, "name": n, "symbol": s} for i, n, s in crypto.POPULAR],
                 "crypto_currencies": list(crypto.CURRENCIES), "crypto_max": crypto.MAX_COINS,
+                "gold_karats": list(gold.KARATS),
                 "quran_online": quranline.ONLINE_NAME,
                 "folder": str(self.base)}
 
@@ -1673,6 +1678,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, qr_svg(self._setup_urls()[0]), "image/svg+xml")
             if p == "/api/crypto":   # the Crypto view on the prayer-times screen: public, like the prayer times
                 return self._json(svc.crypto.get(svc.cfg.get("crypto")))
+            if p == "/api/gold":   # the Gold view on the prayer-times screen: public, like the prayer times
+                return self._json(svc.gold.get(svc.cfg.get("gold")))
             if not self._authed():
                 return self._need_login()
             if p == "/api/crypto/search":   # the Display page: find a coin to add
