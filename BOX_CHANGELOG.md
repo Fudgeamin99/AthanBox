@@ -6,6 +6,15 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.12 - Gold prices on the prayer-times screen
+
+- **Gold view:** a new **Gold** button on the prayer-times screen shows gold prices in Makkah live's place, next to the prayer times. At the top, a card shows the price of **1 bhori** (ভরি, 11.664 g) with today's change and a line for the last 7 days. Below it, a tile for each of **24, 23, 22 and 21 karat** shows the price per bhori and per gram. Press **Hide gold**, **Makkah live** or **Crypto** to switch back. On a phone the tiles stack in one column.
+- **Choose on the Display page:** a new **Gold** card picks the currency (pounds to start with) and the karat of the 1 bhori card (22 karat to start with), and a switch takes the Gold button off every screen. Open a screen straight on the Gold view with **Gold** in the menu or `/display?gold=1`.
+- **Where the price comes from:** AthanBox gets the spot price of gold from CoinGecko every 2 minutes (PAX Gold, a token backed by one troy ounce of gold each, so no API key is needed) and shares it with every screen. Each karat is that price times its purity (99.9%, 95.8%, 91.6% and 87.5%). This is the value of the gold itself: a jeweller's price adds making charges, and VAT where it applies.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+- **Wyse screens:** the Gold button works on them straight away. To also pick Gold from **Screen settings**, update the Wyse to client 0.8.1.
+
 ## 0.14.11 - Cordless bases: narrowband audio for more handsets at once
 
 - **Cordless handsets (W70B, W60B):** a DECT base fits only half as many calls at once on wideband (HD) audio. Yealink says a W70B takes 5 handsets on wideband and 10 on narrowband, and testing showed exactly 5 on a W70B and 4 on a W60B. Remote provisioning now sets AthanBox's lines on a cordless base to narrowband only (G.711, PCMU and PCMA). The azan is narrowband anyway, so it sounds the same. The base's other lines, such as your phone system's line 1, keep their codecs.

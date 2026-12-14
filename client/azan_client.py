@@ -12,7 +12,7 @@ http://127.0.0.1:8771 only:
 * A camera set to "Screens read it themselves" on AthanBox is read by this computer itself (with ffmpeg),
   not through AthanBox: for AthanBox on a cloud server, say, that can't reach the cameras at home.
 * /client/ is this screen's own settings: which AthanBox, its name on AthanBox's TV app page, what the
-  screen shows (the prayer times, Makkah live, Crypto, a camera or all of them), the volume and updates. The volume also has buttons on the prayer-times screen itself (web/screen.js).
+  screen shows (the prayer times, Makkah live, Crypto, Gold, a camera or all of them), the volume and updates. The volume also has buttons on the prayer-times screen itself (web/screen.js).
 * The same settings open from a phone or computer on the network, on port 8772 (and nothing else
   there: not AthanBox's pages). A browser gets in once by typing a code the TV shows, and stays
   signed in for 90 days. It can be switched off in Screen settings on the TV.
@@ -56,7 +56,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 PORT = 8771                     # 8770 is the Docker box's updater
 REMOTE_PORT = int(os.environ.get("AZAN_CLIENT_REMOTE_PORT", "8772"))   # the settings, from a phone or computer
@@ -71,9 +71,9 @@ PASS_HEADERS = ("content-type", "content-length", "cache-control", "content-disp
                 "accept-ranges", "etag", "last-modified", "location", "x-content-type-options")
 INJECT = b'<script src="/client/screen.js"></script>'
 VOLUME_STEP = 10                # the volume buttons on the screen
-# What the screen shows, chosen in Screen settings: the prayer times alone, Makkah live, Crypto, All cameras,
+# What the screen shows, chosen in Screen settings: the prayer times alone, Makkah live, Crypto, Gold, All cameras,
 # or one camera ("cam:" and its id). web/screen.js switches the TV app to it, as its own buttons would.
-VIEW = re.compile(r"^(times|live|crypto|all|cam:[\w.:-]{1,60})$")
+VIEW = re.compile(r"^(times|live|crypto|gold|all|cam:[\w.:-]{1,60})$")
 SHOWING_FRESH = 10              # seconds: the screen tells the client what it shows every 2 seconds
 MAX_SCREENS = 8
 # Updates: the client has its own releases, tagged client-vX.Y.Z (AthanBox's are box-vX.Y.Z), so a
@@ -1525,7 +1525,7 @@ def main(argv=None):
     c.add_argument("--name", help="this screen's name on AthanBox's TV app page")
     v = sub.add_parser("volume", help="show or set the azan's volume on this screen")
     v.add_argument("percent", nargs="?", type=int, help="0 to 100")
-    w = sub.add_parser("show", help="switch what the screen shows: times, live, crypto, all (cameras) or a camera's name")
+    w = sub.add_parser("show", help="switch what the screen shows: times, live, crypto, gold, all (cameras) or a camera's name")
     w.add_argument("what", nargs="?", help="leave out to list what it can show")
     u = sub.add_parser("update", help="install the newest AthanBox Client from GitHub (as root)")
     u.add_argument("--check", action="store_true", help="only say whether there is a newer version")
@@ -1587,7 +1587,7 @@ def main(argv=None):
                 print(f"  {'*' if o['id'] == sh.get('view') else ' '} {o['name']}")
             return
         want = a.what.strip().lower()
-        pick = {"times": "times", "prayer times": "times", "live": "live", "makkah live": "live", "crypto": "crypto",
+        pick = {"times": "times", "prayer times": "times", "live": "live", "makkah live": "live", "crypto": "crypto", "gold": "gold",
                 "all": "all", "all cameras": "all"}.get(want)
         if not pick:
             pick = next((o["id"] for o in opts if o["name"].lower() == want or o["id"].lower() in (want, "cam:" + want)), None)

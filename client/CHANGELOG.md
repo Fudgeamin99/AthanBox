@@ -6,6 +6,10 @@ to the client never makes a new Box version or Docker image. To publish a versio
 `__version__` in `azan_client.py`, add a new `## x.y.z - title` section at the top, point the
 install link in the README at the new tag, and merge it to main: the release is created by itself.
 
+## 0.8.1 - Gold in Screen settings
+
+- **Gold:** **What the screen shows** in Screen settings now offers **Gold**, the new gold prices view from AthanBox 0.14.12, next to Makkah live and Crypto. `azan-sip-client show gold` does the same over SSH. With an older AthanBox the choice isn't offered.
+
 ## 0.8.0 - Updated from AthanBox's control panel
 
 - **Update from AthanBox:** AthanBox 0.14.0's **TV app** page has a **Screen updates** card listing each Wyse with its client version. **Update** next to it (or **Update all screens**) makes the Wyse update itself, the same as **Update now** in its Screen settings: it downloads the new client from GitHub, installs it and restarts the screen. Once for each press, even with two TVs on one Wyse.

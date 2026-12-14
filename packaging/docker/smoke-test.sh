@@ -33,6 +33,8 @@ for page in /display /static/box.css /static/figtree.woff2 /static/naskh-arabic.
     [ "$code" = 200 ] || { echo "FAIL: $page answered $code"; exit 1; }
 done
 echo "ok: the setup wizard and the prayer-times screen are there"
+curl -fsS "$url/api/gold" | grep -q '"karat"' || { echo "FAIL: /api/gold (the Gold view) didn't answer"; exit 1; }
+echo "ok: the Gold view answers"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' "$url/api/update")
 [ "$code" = 401 ] || { echo "FAIL: settings answered $code without the password (expected 401)"; exit 1; }

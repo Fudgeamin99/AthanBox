@@ -129,7 +129,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .dbell span{flex:1;min-width:0}
 .dbell button{all:unset;cursor:pointer;padding:1vh 2vh;border-radius:1.2vh;border:1px solid rgba(255,255,255,.3);font-size:2vh;font-weight:600}
 .dbell button:hover,.dbell button:focus-visible{background:rgba(255,255,255,.15)}
-.crypto .camchips,.crypto .dbell{display:none !important}
+.crypto .camchips,.crypto .dbell,.gold .camchips,.gold .dbell{display:none !important}
 /* All cameras: a grid of every camera, using the whole width, with the prayer times as cards below */
 .cgrid{display:none}
 .camgrid .player video#video,.camgrid .player .badge,.camgrid .player .pmsg,.camgrid .player .sound{display:none !important}
@@ -166,6 +166,30 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .cchg{display:block;font-size:calc(var(--cs)*.6);line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:#2fbf71;stroke:#2fbf71}.down{color:#e5484d;stroke:#e5484d}
 .cfoot{margin-top:.8vh;padding-top:1vh;border-top:1px solid rgb(var(--t-tint) / .1);font-size:calc(1.7vh*var(--s));color:var(--t-muted);display:flex;align-items:flex-end;justify-content:space-between;gap:2vw}.cdua{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.35}.cdua .ar{font-size:calc(2.3vh*var(--s));color:var(--t-soft);line-height:1.6}.cduaen{font-style:italic}.cref{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ---- Gold: 1 bhori and the price of each karat, in the place of Makkah live */
+.gpanel{display:none}
+.gold .player{background:rgb(var(--t-tint) / .065);border:1px solid rgb(var(--t-tint) / .1);box-shadow:none}
+.gold .player video,.gold .player .badge,.gold .player .pmsg,.gold .player .sound{display:none !important}
+.gold .gpanel{--gs:calc(4.2vh * var(--s) * var(--fit,1));display:flex;flex-direction:column;position:absolute;top:0;right:0;bottom:0;left:0;padding:2.4vh 2vw 1.6vh;color:var(--t-ink)}
+.ghero{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,30%) auto;align-items:center;column-gap:1.6vw;padding:2vh 1.6vw;margin:.6vh 0 1.8vh;border-radius:1.4vh;background:rgb(var(--t-tint) / .08);border:2px solid var(--t-accent)}
+.gcoin{width:calc(var(--gs)*2.4);height:calc(var(--gs)*2.4);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--t-accent);color:var(--t-on);font-weight:800;line-height:1.05;font-size:calc(var(--gs)*.62)}
+.gcoin span{font-size:calc(var(--gs)*.5)}
+.gwhat{min-width:0}
+.gwhat b{display:block;white-space:nowrap;font-size:calc(var(--gs)*.5);letter-spacing:.25vh;text-transform:uppercase;color:var(--t-accent)}
+.gwhat>span{display:block;font-size:calc(var(--gs)*.55);color:var(--t-muted);margin-top:.4vh}
+.ghero .cspark{height:calc(var(--gs)*1.8)}
+.gbig{text-align:right;white-space:nowrap}
+.gbig b{display:block;font-size:calc(var(--gs)*1.9);line-height:1.05;font-variant-numeric:tabular-nums}
+.gbig .cchg{font-size:calc(var(--gs)*.62)}
+.glabel{font-size:calc(1.6vh*var(--s));font-weight:700;letter-spacing:.25vh;text-transform:uppercase;color:var(--t-muted);margin-bottom:1vh}
+.gkarats{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw;min-height:0}
+.gk{display:flex;flex-direction:column;gap:.5vh;padding:1.6vh 1vw;border-radius:1.2vh;border:1px solid rgb(var(--t-tint) / .14);min-height:0;overflow:hidden}
+.gk.on{border:2px solid var(--t-accent);background:rgb(var(--t-tint) / .06)}
+.gk .cbadge{width:calc(var(--gs)*1.3);height:calc(var(--gs)*1.3);font-size:calc(var(--gs)*.42)}
+.gk .gpur{font-size:calc(var(--gs)*.45);color:var(--t-muted)}
+.gk .gp{margin-top:auto;font-size:calc(var(--gs)*.95);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.gk .cchg{font-size:calc(var(--gs)*.55)}
+.gk .gg{font-size:calc(var(--gs)*.45);color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;text-align:center;color:var(--t-muted);font-size:2.4vh}
 .cmsg b{color:var(--t-ink);font-size:3vh}
 .live .side{flex:1 1 0;min-width:250px;padding:2.6vh 1.4vw;border-radius:1.8vh;background:rgb(var(--t-tint) / .065);border:1px solid rgb(var(--t-tint) / .1);overflow:hidden}
@@ -369,6 +393,13 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .live .side{flex:none;min-width:0;padding:16px;border-radius:14px}
   .crypto .player{aspect-ratio:auto}
   .crypto .cpanel{position:static;--cs:calc(19px*var(--s));padding:14px 16px 6px}
+  .gold .player{aspect-ratio:auto}
+  .gold .gpanel{position:static;--gs:calc(19px*var(--s));padding:14px 16px 6px}
+  .ghero{grid-template-columns:1fr;text-align:center;row-gap:6px;padding:16px}.ghero .gcoin{display:none}.gbig{text-align:center}
+  .gkarats{grid-template-columns:1fr;gap:8px}
+  .gk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 12px}
+  .gk .cbadge{grid-row:1 / 3}.gk .gp{grid-column:3;grid-row:1;margin:0;text-align:right}.gk .gg{grid-column:2;grid-row:2}.gk .cchg{grid-column:3;grid-row:2;text-align:right}
+  .glabel{font-size:12px}.gk .gpur,.gk .gg{font-size:13px}.gk .gp{font-size:20px}.gk .cchg{font-size:13px}
   .ctop{flex-wrap:wrap;gap:4px 12px}.ctop .ctitle{font-size:13px}.ctop .cupd,.cfoot{font-size:12px}.cfoot{flex-direction:column;align-items:stretch;gap:6px}.cdua .ar{font-size:15px}.cref{white-space:normal}
   .crow{grid-template-columns:auto minmax(0,1fr) 20% auto;column-gap:10px;padding:10px 0}
   .live .hero .name{font-size:calc(52px*var(--s)*var(--f,1))}
@@ -419,6 +450,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
       <div class="camchips" id="camchips" hidden></div>
       <div class="dbell" id="dbell" role="alert" hidden></div>
       <div class="cpanel" id="cpanel" aria-live="polite"></div>
+      <div class="gpanel" id="gpanel" aria-live="polite"></div>
     </div>
     <div class="side">
       <section class="hero" id="hero" aria-live="polite"></section>
@@ -434,6 +466,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
     <div class="fbtns">
     <button class="fbtn" id="livebtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><span>Makkah live</span></button>
     <button class="fbtn" id="cryptobtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Crypto</span></button>
+    <button class="fbtn" id="goldbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg><span>Gold</span></button>
     <button class="fbtn" id="cambtn" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>Camera</span></button>
     <button class="fbtn" id="tvsound" type="button" hidden></button>
     <button class="fbtn" id="fs" type="button" hidden onclick="fullScreen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Full screen</button>
@@ -521,7 +554,7 @@ function applyLook(L){
   if(S) render();
 }
 function layoutClasses(){  // the prayer times have their own layout next to Makkah live
-  const L = look(), list = !KIDS && !GR.on && (LV.on || CR.on ? (L.live_layout || "list") : L.layout) === "list", b = document.body.classList;
+  const L = look(), list = !KIDS && !GR.on && (LV.on || CR.on || GD.on ? (L.live_layout || "list") : L.layout) === "list", b = document.body.classList;
   b.toggle("l-list", list); b.toggle("l-cards", !list);
 }
 let uiTimer = null;
@@ -713,6 +746,9 @@ async function load(){
     // Crypto: ?crypto=1 in the address, else what this screen chose last
     const qc = new URLSearchParams(location.search).get("crypto"), mc = store.get("azanCrypto");
     if(!PREVIEW && st.crypto_button !== false && (qc !== null ? qc !== "0" : mc === "1")) setCrypto(true, false);
+    // Gold: ?gold=1 in the address, else what this screen chose last
+    const qg = new URLSearchParams(location.search).get("gold"), mg = store.get("azanGold");
+    if(!PREVIEW && st.gold_button !== false && (qg !== null ? qg !== "0" : mg === "1")) setGold(true, false);
     // A camera: ?camera=<name or id> in the address, else the one this screen showed last
     const qm = new URLSearchParams(location.search).get("camera"), mm = store.get("azanCam");
     const pick = qm !== null ? (/^(all|\*)$/i.test(qm) ? "*" : (cams().find(c => c.id === qm || c.name.toLowerCase() === qm.toLowerCase()) || cams()[0] || {}).id) : mm;
@@ -723,6 +759,8 @@ async function load(){
   else if(LV.on && !PREVIEW && LV.key !== null && LV.key !== liveKey()){ LV.directFailed = false; startLive(); }  // the stream or camera setting changed
   $("#cryptobtn").hidden = PREVIEW || st.crypto_button === false;
   if(CR.on && st.crypto_button === false) setCrypto(false, false);   // switched off on the Display page
+  $("#goldbtn").hidden = PREVIEW || st.gold_button === false;
+  if(GD.on && st.gold_button === false) setGold(false, false);
   camButtons();
   render(); azanCheck(); camEvent(st.camera_event);
 }
@@ -997,6 +1035,7 @@ function playChime(vol){   // the phones' chime, made here: four soft notes
 // unless that is turned off too.
 const RELAY = "live/stream.m3u8";
 const CR = {on:false, timer:null, data:null, err:""};   // the Crypto view (below)
+const GD = {on:false, timer:null, data:null, err:""};   // the Gold view (below)
 const LV = {on:false, hls:null, retry:null, wait:15, want:store.get("azanLiveSound") === "1", azanMuted:false, lastT:0, lastMove:0,
             directFailed:false, played:false, key:null};
 // A Reolink camera plays in Makkah live's place with the same player: CAM.id says which (null: Makkah live).
@@ -1121,11 +1160,12 @@ function setLive(on, remember, cam){
   const id = on && cam ? cam : null;
   if(remember) endBell(false);   // the viewer chose something else: don't go back after a doorbell press
   if(on === LV.on && id === CAM.id && !remember && LV.started) return;
-  if(on && CR.on) setCrypto(false, remember);   // Makkah live, the cameras and Crypto share the same place
+  if(on && CR.on) setCrypto(false, remember);   // Makkah live, the cameras, Crypto and Gold share the same place
+  if(on && GD.on) setGold(false, remember);
   if(on && GR.on) setGrid(false, false);
   const switching = on && LV.on && id !== CAM.id;
   LV.on = on; LV.started = true; CAM.id = id;
-  document.body.classList.toggle("live", on || CR.on || GR.on);
+  document.body.classList.toggle("live", on || CR.on || GD.on || GR.on);
   layoutClasses();
   if(S) render();
   const b = $("#livebtn"), mk = on && !id;
@@ -1185,9 +1225,10 @@ function setGrid(on, remember){
   if(remember) endBell(false);
   if(on && (LV.on || CAM.id)) setLive(false, remember);
   if(on && CR.on) setCrypto(false, remember);
+  if(on && GD.on) setGold(false, remember);
   GR.on = on;
   document.body.classList.toggle("camgrid", on);
-  document.body.classList.toggle("live", on || LV.on || CR.on);
+  document.body.classList.toggle("live", on || LV.on || CR.on || GD.on);
   layoutClasses();
   if(remember){ store.set("azanCam", on ? "*" : ""); if(on) store.set("azanCamLast", "*"); }
   camButtons();
@@ -1247,7 +1288,7 @@ function camEvent(ev){   // from /api/state and, on a TV screen, /api/tv
   else if(ev.seq === CAM.seen) return;
   CAM.seen = ev.seq;
   if(ev.age > 30 || !camOf(ev.id)) return;
-  if(!CAM.back) CAM.back = {live: LV.on, cam: CAM.id, crypto: CR.on, grid: GR.on};
+  if(!CAM.back) CAM.back = {live: LV.on, cam: CAM.id, crypto: CR.on, gold: GD.on, grid: GR.on};
   setLive(true, false, ev.id);
   const d = $("#dbell");
   d.innerHTML = `${BELL}<span>${esc(ev.kind === "person" ? `Someone is at ${ev.name}` : `Doorbell · someone is at ${ev.name}`)}</span><button type="button">Close</button>`;
@@ -1260,7 +1301,7 @@ function endBell(goBack){
   $("#dbell").hidden = true;
   const b = CAM.back; CAM.back = null;
   if(!b || !goBack) return;
-  if(b.crypto) setCrypto(true, false); else if(b.grid) setGrid(true, false); else setLive(b.live, false, b.cam);
+  if(b.crypto) setCrypto(true, false); else if(b.gold) setGold(true, false); else if(b.grid) setGrid(true, false); else setLive(b.live, false, b.cam);
 }
 
 // ---------------------------------------------------------------- Crypto
@@ -1270,9 +1311,10 @@ function setCrypto(on, remember){
   if(remember) endBell(false);
   if(on && LV.on) setLive(false, remember);
   if(on && GR.on) setGrid(false, remember);
+  if(on && GD.on) setGold(false, remember);
   CR.on = on;
   document.body.classList.toggle("crypto", on);
-  document.body.classList.toggle("live", on || LV.on || GR.on);
+  document.body.classList.toggle("live", on || LV.on || GR.on || GD.on);
   layoutClasses();
   const b = $("#cryptobtn");
   b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -1349,6 +1391,86 @@ function fitCrypto(el){
 }
 addEventListener("resize", () => { if(CR.on) renderCrypto(); });
 $("#cryptobtn").addEventListener("click", () => setCrypto(!CR.on, true));
+
+// ---------------------------------------------------------------- Gold
+// The price of 1 bhori (11.664 g) in the karat chosen on the Display page, and of 24, 23, 22 and 21
+// karat, in Makkah live's place. AthanBox works them out from the spot price of gold every 2 minutes
+// for every screen (/api/gold); this screen asks every minute.
+function setGold(on, remember){
+  if(remember) endBell(false);
+  if(on && LV.on) setLive(false, remember);
+  if(on && GR.on) setGrid(false, remember);
+  if(on && CR.on) setCrypto(false, remember);
+  GD.on = on;
+  document.body.classList.toggle("gold", on);
+  document.body.classList.toggle("live", on || LV.on || GR.on || CR.on);
+  layoutClasses();
+  const b = $("#goldbtn");
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.querySelector("span").textContent = on ? "Hide gold" : "Gold";
+  if(remember) store.set("azanGold", on ? "1" : "0");
+  clearInterval(GD.timer); GD.timer = null;
+  if(on){ renderGold(); fetchGold(); GD.timer = setInterval(fetchGold, 60000); }
+  if(S) render();
+}
+async function fetchGold(){
+  try{
+    const r = await fetch("api/gold", {cache: "no-store"});
+    if(!r.ok) throw new Error("AthanBox didn't answer");
+    GD.data = await r.json(); GD.err = "";
+  }catch(e){ GD.err = "Can't reach AthanBox for the gold price"; }
+  renderGold();
+}
+function goldMoney(v, d){   // always pence: gold prices are read to the penny
+  if(v === null || v === undefined) return "–";
+  const opt = {minimumFractionDigits: 2, maximumFractionDigits: 2};
+  try{ return new Intl.NumberFormat(undefined, Object.assign({style: "currency", currency: String(d.currency || "gbp").toUpperCase()}, opt)).format(v); }
+  catch(e){ return (d.symbol || "") + v.toLocaleString(undefined, opt); }
+}
+function renderGold(){
+  if(!GD.on) return;
+  const d = GD.data, el = $("#gpanel"), ks = (d && d.karats) || [];
+  let when = "";
+  if(d && d.updated && d.now && S && S.clock){   // on AthanBox's clock, like the big clock
+    const [h, m, s] = S.clock.split(":").map(Number), t = new Date(2000, 0, 1, h, m, s + (Date.now() - got) / 1000 - (d.now - d.updated));
+    when = [t.getHours(), t.getMinutes()].map(x => String(x).padStart(2, "0")).join(":");
+  }
+  const top = `<div class="ctop"><div class="ctitle"><span class="rec"></span>Live · Gold market</div><div class="cupd">${d ? `Prices in ${esc(String(d.currency || "").toUpperCase())}${when ? ` · updated ${when}` : ""}` : ""}</div></div>`;
+  if(!ks.length || !d.bhori){
+    const msg = GD.err || (d && d.error) || "Getting the gold price…";
+    el.innerHTML = top + `<div class="cmsg"><b>${d || GD.err ? "No price yet" : "Gold"}</b>${esc(msg)}</div>`;
+    return;
+  }
+  const ch = d.change, cls = ch === null || ch === undefined ? "" : ch >= 0 ? "up" : "down", arrow = ch >= 0 ? "▲" : "▼";
+  const B = d.bhori;
+  const hero = `<div class="ghero"><div class="gcoin">1<span lang="bn">ভরি</span></div>
+    <div class="gwhat"><b>1 Bhori · <span lang="bn">ভরি</span> · ${B.karat}K</b><span>${B.grams} g of ${B.karat} karat gold</span></div>
+    ${sparkSVG(d.spark)}
+    <div class="gbig"><b>${goldMoney(B.bhori, d)}</b>${cls && B.moved !== null ? `<span class="cchg ${cls}">${arrow} ${goldMoney(Math.abs(B.moved), d)} today</span>` : ""}</div></div>`;
+  const tiles = ks.slice().sort((a, b) => b.karat - a.karat).map(k => `<div class="gk ${k.karat === B.karat ? "on" : ""}"><div class="cbadge">${k.karat}K</div>
+    <div class="gpur">${(k.purity * 100).toFixed(1)}% pure</div>
+    <div class="gp">${goldMoney(k.bhori, d)}</div><div class="gg">${goldMoney(k.gram, d)} / g</div>
+    ${cls ? `<span class="cchg ${cls}">${arrow} ${Math.abs(ch).toFixed(2)}%</span>` : `<span class="cchg"></span>`}</div>`).join("");
+  const foot = `<div class="cfoot"><div class="cdua"><span class="ar" lang="ar" dir="rtl">${MONEY_DUA.ar}</span><span class="cduaen">${MONEY_DUA.en}</span></div>`
+    + `<div class="cref">Spot price of gold · from CoinGecko (PAX Gold), every 2 minutes<br>The gold's own value: a jeweller adds making charges${d.stale ? ` · <span class="down">couldn't refresh since</span>` : ""}</div></div>`;
+  el.innerHTML = top + hero + `<div class="glabel">Price by karat · per bhori</div><div class="gkarats">${tiles}</div>` + foot;
+  fitGold(el);
+}
+// Shrink the text until the karat tiles fit (short screens, big text sizes)
+function fitGold(el){
+  el.style.removeProperty("--fit");
+  let fit = 1;
+  for(let i = 0; i < 4; i++){
+    const g = el.querySelector(".gkarats"); if(!g) return;
+    let need = 1;
+    for(const t of g.children) if(t.scrollHeight > t.clientHeight + 1) need = Math.min(need, t.clientHeight / t.scrollHeight);
+    if(need >= 1) break;
+    fit *= Math.max(.4, need * .97);
+    el.style.setProperty("--fit", fit.toFixed(3));
+  }
+}
+addEventListener("resize", () => { if(GD.on) renderGold(); });
+$("#goldbtn").addEventListener("click", () => setGold(!GD.on, true));
 
 // ---------------------------------------------------------------- settings, full screen
 // Settings: sign in here, then the control panel opens.
