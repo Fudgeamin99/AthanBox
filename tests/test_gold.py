@@ -7,12 +7,12 @@ from azan_sip import gold
 
 class Clean(unittest.TestCase):
     def test_defaults(self):
-        self.assertEqual(gold.clean(None), {"currency": "gbp", "karat": 22, "button": True})
+        self.assertEqual(gold.clean(None), {"currency": "gbp", "karat": 24, "button": True})
 
     def test_checked(self):
         self.assertEqual(gold.clean({"currency": "USD", "karat": "24", "button": False}),
                          {"currency": "usd", "karat": 24, "button": False})
-        self.assertEqual(gold.clean({"currency": "xyz", "karat": 18}), {"currency": "gbp", "karat": 22, "button": True})
+        self.assertEqual(gold.clean({"currency": "xyz", "karat": 18}), {"currency": "gbp", "karat": 24, "button": True})
 
 
 class Prices(unittest.TestCase):

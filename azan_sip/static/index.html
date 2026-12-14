@@ -500,7 +500,7 @@ function normalize(c){
   c.cameras = c.cameras || [];
   c.crypto = c.crypto || {coins:["bitcoin","ethereum"], currency:"gbp", button:true};
   c.crypto.coins = c.crypto.coins || [];
-  c.gold = Object.assign({currency:"gbp", karat:22, button:true}, c.gold || {});
+  c.gold = Object.assign({currency:"gbp", karat:24, button:true}, c.gold || {});
   c.quran_line = Object.assign({enabled:true, live_ext:"700", playlist_ext:"701", playlist:[], shuffle:false}, c.quran_line || {});
   c.prayers.enabled = c.prayers.enabled || PRAYERS.slice();
   c.prayers.skip_days = c.prayers.skip_days || [];
@@ -1865,7 +1865,7 @@ function goldCardHTML(){
     <p class="muted" style="margin-top:0">The price of 1 bhori (<span lang="bn">ভরি</span>, 11.664 g) of gold, and of 24, 23, 22 and 21 karat gold per bhori and per gram, in Makkah live's place next to the prayer times. Press <b>Gold</b> on a screen to show it. AthanBox works the prices out from the spot price of gold (PAX Gold on CoinGecko) every 2 minutes for every screen. They are the value of the gold itself: a jeweller adds making charges, and VAT where it applies.</p>
     <div class="toggle-row"><div><div class="t">Gold button on screens</div><div class="d">Turn it off to take the Gold button off every screen.</div></div>${sw("gold.button", G.button !== false)}</div>
     <div class="grid2" style="margin-top:12px"><div class="field"><label for="g-cur">Prices in</label><select id="g-cur" data-path="gold.currency">${(META.crypto_currencies||["gbp"]).map(k => opt(k, CUR_NAMES[k] || k.toUpperCase(), G.currency)).join("")}</select></div>
-      <div class="field"><label for="g-k">The 1 bhori card shows</label><select id="g-k" data-path="gold.karat" data-kind="int">${(META.gold_karats||[24,23,22,21]).map(k => opt(k, `${k} karat`, G.karat)).join("")}</select><div class="hint">22 karat is the usual jewellery gold.</div></div></div></div>`;
+      <div class="field"><label for="g-k">The 1 bhori card shows</label><select id="g-k" data-path="gold.karat" data-kind="int">${(META.gold_karats||[24,23,22,21]).map(k => opt(k, `${k} karat`, G.karat)).join("")}</select><div class="hint">24 karat (pure gold) to start with. 22 karat is the usual jewellery gold.</div></div></div></div>`;
 }
 function redrawCrypto(){ const el = $("#cryptocard"); if(el) el.outerHTML = cryptoCardHTML(); dirty(); }
 function toggleCoin(id){

@@ -22,7 +22,7 @@ TROY_OZ_G = 31.1034768           # grams in a troy ounce (1 PAXG)
 BHORI_G = 11.664                 # grams in 1 bhori (ভরি), the same as a tola
 # The karats shown, with the purity of each (hallmark fineness: 999, 958, 916 and 875 parts in 1000)
 KARATS = {24: 0.999, 23: 0.958, 22: 0.916, 21: 0.875}
-DEFAULT = {"currency": "gbp", "karat": 22, "button": True}
+DEFAULT = {"currency": "gbp", "karat": 24, "button": True}
 
 
 def clean(cfg: dict | None) -> dict:
