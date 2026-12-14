@@ -6,9 +6,10 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.14.13 - Gold: 1 bhori counts as 10 g
+## 0.14.13 - Gold: 1 bhori counts as 10 g, and the karat tiles show grams
 
-- **Gold view:** the 1 bhori card and the price per bhori on each karat tile now count **1 bhori as 10 g**, instead of the traditional 11.664 g. The card says "10 g of 22 karat gold". The prices per gram don't change.
+- **1 bhori is 10 g:** the 1 bhori card at the top now counts **1 bhori as 10 g**, instead of the traditional 11.664 g. The card says "10 g of 22 karat gold".
+- **Karat tiles in grams:** the 24, 23, 22 and 21 karat tiles now show only the **price per gram**, in large text, under the heading "Price by karat · per gram". They no longer show a price per bhori. The prices per gram don't change.
 - **Debian:** update as usual in Settings → Updates. Nothing else changes.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
 
