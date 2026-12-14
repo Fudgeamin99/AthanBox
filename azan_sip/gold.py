@@ -19,7 +19,7 @@ log = logging.getLogger("azan-sip")
 COIN = "pax-gold"
 TTL = 120.0                      # seconds between fetches
 TROY_OZ_G = 31.1034768           # grams in a troy ounce (1 PAXG)
-BHORI_G = 11.664                 # grams in 1 bhori (ভরি), the same as a tola
+BHORI_G = 10.0                   # grams counted as 1 bhori (ভরি) on the screen: a round 10 g (the traditional bhori is 11.664 g)
 # The karats shown, with the purity of each (hallmark fineness: 999, 958, 916 and 875 parts in 1000)
 KARATS = {24: 0.999, 23: 0.958, 22: 0.916, 21: 0.875}
 DEFAULT = {"currency": "gbp", "karat": 22, "button": True}

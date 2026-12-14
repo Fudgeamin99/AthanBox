@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.14.13 - Gold: 1 bhori counts as 10 g, and the karat tiles show grams
+
+- **1 bhori is 10 g:** the 1 bhori card at the top now counts **1 bhori as 10 g**, instead of the traditional 11.664 g. The card says "10 g of 22 karat gold".
+- **Karat tiles in grams:** the 24, 23, 22 and 21 karat tiles now show only the **price per gram**, in large text, under the heading "Price by karat · per gram". They no longer show a price per bhori. The prices per gram don't change.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.14.12 - Gold prices on the prayer-times screen
 
 - **Gold view:** a new **Gold** button on the prayer-times screen shows gold prices in Makkah live's place, next to the prayer times. At the top, a card shows the price of **1 bhori** (ভরি, 11.664 g) with today's change and a line for the last 7 days. Below it, a tile for each of **24, 23, 22 and 21 karat** shows the price per bhori and per gram. Press **Hide gold**, **Makkah live** or **Crypto** to switch back. On a phone the tiles stack in one column.

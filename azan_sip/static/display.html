@@ -189,6 +189,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .gk .gpur{font-size:calc(var(--gs)*.45);color:var(--t-muted)}
 .gk .gp{margin-top:auto;font-size:calc(var(--gs)*.95);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
 .gk .cchg{font-size:calc(var(--gs)*.55)}
+.gk .gu{font-size:.5em;font-weight:600;color:var(--t-muted)}
 .gk .gg{font-size:calc(var(--gs)*.45);color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;text-align:center;color:var(--t-muted);font-size:2.4vh}
 .cmsg b{color:var(--t-ink);font-size:3vh}
@@ -1393,7 +1394,7 @@ addEventListener("resize", () => { if(CR.on) renderCrypto(); });
 $("#cryptobtn").addEventListener("click", () => setCrypto(!CR.on, true));
 
 // ---------------------------------------------------------------- Gold
-// The price of 1 bhori (11.664 g) in the karat chosen on the Display page, and of 24, 23, 22 and 21
+// The price of 1 bhori (10 g) in the karat chosen on the Display page, and of 24, 23, 22 and 21
 // karat, in Makkah live's place. AthanBox works them out from the spot price of gold every 2 minutes
 // for every screen (/api/gold); this screen asks every minute.
 function setGold(on, remember){
@@ -1449,11 +1450,11 @@ function renderGold(){
     <div class="gbig"><b>${goldMoney(B.bhori, d)}</b>${cls && B.moved !== null ? `<span class="cchg ${cls}">${arrow} ${goldMoney(Math.abs(B.moved), d)} today</span>` : ""}</div></div>`;
   const tiles = ks.slice().sort((a, b) => b.karat - a.karat).map(k => `<div class="gk ${k.karat === B.karat ? "on" : ""}"><div class="cbadge">${k.karat}K</div>
     <div class="gpur">${(k.purity * 100).toFixed(1)}% pure</div>
-    <div class="gp">${goldMoney(k.bhori, d)}</div><div class="gg">${goldMoney(k.gram, d)} / g</div>
+    <div class="gp">${goldMoney(k.gram, d)}<span class="gu"> / g</span></div>
     ${cls ? `<span class="cchg ${cls}">${arrow} ${Math.abs(ch).toFixed(2)}%</span>` : `<span class="cchg"></span>`}</div>`).join("");
   const foot = `<div class="cfoot"><div class="cdua"><span class="ar" lang="ar" dir="rtl">${MONEY_DUA.ar}</span><span class="cduaen">${MONEY_DUA.en}</span></div>`
     + `<div class="cref">Spot price of gold · from CoinGecko (PAX Gold), every 2 minutes<br>The gold's own value: a jeweller adds making charges${d.stale ? ` · <span class="down">couldn't refresh since</span>` : ""}</div></div>`;
-  el.innerHTML = top + hero + `<div class="glabel">Price by karat · per bhori</div><div class="gkarats">${tiles}</div>` + foot;
+  el.innerHTML = top + hero + `<div class="glabel">Price by karat · per gram</div><div class="gkarats">${tiles}</div>` + foot;
   fitGold(el);
 }
 // Shrink the text until the karat tiles fit (short screens, big text sizes)
