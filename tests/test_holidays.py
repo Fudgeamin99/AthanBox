@@ -7,8 +7,7 @@ from azan_sip import holidays, ramadan
 
 class Clean(unittest.TestCase):
     def test_defaults(self):
-        self.assertEqual(holidays.clean(None), {"button": True, "adjust": 0, "hide": ["mawlid", "isra_miraj", "mid_shaban"]})
-        self.assertEqual(holidays.clean({"hide": []})["hide"], [])   # the masjid turned them all on
+        self.assertEqual(holidays.clean(None), {"button": True, "adjust": 0, "hide": []})
 
     def test_checked(self):
         self.assertEqual(holidays.clean({"button": False, "adjust": "5", "hide": ["mawlid", "nonsense"]}),
@@ -26,8 +25,9 @@ class Dates(unittest.TestCase):
     def test_year_ahead(self):
         v = holidays.view(date(2026, 12, 20))
         got = {h["id"]: h["date"] for h in v["upcoming"]}
-        self.assertEqual(len(got), len(holidays.HOLIDAYS) - len(holidays.DISPUTED))
-        self.assertNotIn("mawlid", got)
+        self.assertEqual(len(got), len(holidays.HOLIDAYS))
+        off = holidays.view(date(2026, 12, 20), {"hide": list(holidays.DISPUTED)})["upcoming"]
+        self.assertEqual(len(off), len(holidays.HOLIDAYS) - len(holidays.DISPUTED))
         self.assertEqual(got["last_ten"], "2027-02-28")
         self.assertEqual(got["tashreeq"], "2027-05-18")
         self.assertEqual(got["ramadan"], "2027-02-08")
@@ -36,9 +36,7 @@ class Dates(unittest.TestCase):
         self.assertEqual(got["new_year"], "2027-06-06")
         self.assertEqual([h["date"] for h in v["upcoming"]], sorted(got.values()))
         first = v["upcoming"][0]
-        self.assertEqual((first["id"], first["days"]), ("ramadan", 50))
-        every = holidays.view(date(2026, 12, 20), {"hide": []})["upcoming"][0]
-        self.assertEqual((every["id"], every["days"], every["night"], every["eve"]), ("isra_miraj", 17, True, "2027-01-05"))
+        self.assertEqual((first["id"], first["days"], first["night"], first["eve"]), ("isra_miraj", 17, True, "2027-01-05"))
         self.assertEqual(v["hijri"], "10 Rajab 1448")
 
     def test_hidden_and_adjusted(self):

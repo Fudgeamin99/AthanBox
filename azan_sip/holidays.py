@@ -41,8 +41,8 @@ HOLIDAYS = (
     ("tashreeq", "Days of Tashreeq (11–13)", "أيام التشريق", 12, 11, False),
 )
 IDS = tuple(h[0] for h in HOLIDAYS)
-# Kept by some masjids, but with no set observance in the Quran or the authentic sunnah that scholars agree on:
-# off until the masjid turns them on, on the Display page.
+# Kept by some masjids, with no set observance in the Quran or the authentic sunnah that scholars agree on:
+# shown in their own group on the Display page, on to start with, so a masjid can turn them off.
 DISPUTED = ("mawlid", "isra_miraj", "mid_shaban")
 
 
@@ -61,7 +61,7 @@ def sunnah_fast(m: int, d: int) -> str | None:
     return None
 MAX_ADJUST = 2
 AHEAD_DAYS = 366                 # the list shows the holidays of the year ahead
-DEFAULT = {"button": True, "adjust": 0, "hide": list(DISPUTED)}
+DEFAULT = {"button": True, "adjust": 0, "hide": []}
 
 
 def clean(cfg: dict | None) -> dict:
@@ -72,7 +72,7 @@ def clean(cfg: dict | None) -> dict:
         adj = int(c.get("adjust", 0))
     except (TypeError, ValueError):
         adj = 0
-    hide = c.get("hide") if isinstance(c.get("hide"), list) else DEFAULT["hide"]   # never saved: the disputed days stay off
+    hide = c.get("hide") if isinstance(c.get("hide"), list) else []
     return {"button": c.get("button", True) is not False,
             "adjust": max(-MAX_ADJUST, min(MAX_ADJUST, adj)),
             "hide": [h for h in IDS if h in {str(x) for x in hide}]}
