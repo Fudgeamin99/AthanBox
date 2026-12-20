@@ -33,6 +33,21 @@ HOLIDAYS = (
     ("eid_adha", "Eid al-Adha", "عيد الأضحى", 12, 10, False),
 )
 IDS = tuple(h[0] for h in HOLIDAYS)
+
+
+def sunnah_fast(m: int, d: int) -> str | None:
+    """The special sunnah fasting day a Hijri date is, if any (shown in bold on the month). Mondays and
+    Thursdays are left out, being every week, and so are Ramadan (obligatory), the Eids and the days of
+    Tashreeq (11 to 13 Dhu al-Hijjah), when fasting isn't allowed."""
+    if m == 1 and d in (9, 10):
+        return "Tasu'a" if d == 9 else "Ashura"
+    if m == 12 and d <= 9:
+        return "Day of Arafah" if d == 9 else "First days of Dhu al-Hijjah"
+    if m == 10 and 2 <= d <= 7:
+        return "Six days of Shawwal"
+    if m not in (9, 12) and d in (13, 14, 15):
+        return "White days (13, 14, 15)"
+    return None
 MAX_ADJUST = 2
 AHEAD_DAYS = 366                 # the list shows the holidays of the year ahead
 DEFAULT = {"button": True, "adjust": 0, "hide": []}
@@ -107,7 +122,7 @@ def month_grid(year: int, month: int, today: date, cfg: dict | None = None, ram:
         h = hijri(g, adj)
         hol = marks.get(g.isoformat())
         days.append({"d": g.day, "date": g.isoformat(), "hd": h[2], "hm": h[1], "hy": h[0],
-                     "today": g == today, "friday": g.weekday() == 4,
+                     "today": g == today, "friday": g.weekday() == 4, "fast": sunnah_fast(h[1], h[2]),
                      "holiday": hol and {"id": hol["id"], "name": hol["name"]}})
     h0, h1 = hijri(first, adj), hijri(last, adj)
     span = [MONTHS[h0[1] - 1]] + ([MONTHS[h1[1] - 1]] if h1[1] != h0[1] else [])

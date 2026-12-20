@@ -48,6 +48,19 @@ class Dates(unittest.TestCase):
         self.assertEqual(got["qadr"], "2027-03-07")
         self.assertEqual(got["eid_fitr"], "2027-03-10")
 
+    def test_sunnah_fasts(self):
+        f = holidays.sunnah_fast
+        self.assertEqual(f(7, 13), f(7, 15))
+        self.assertIsNone(f(7, 16))
+        self.assertIsNone(f(9, 13))           # Ramadan
+        self.assertIsNone(f(12, 13))          # Tashreeq
+        self.assertIsNone(f(10, 1))           # Eid al-Fitr
+        self.assertEqual(f(12, 9), "Day of Arafah")
+        self.assertEqual(f(1, 10), "Ashura")
+        self.assertTrue(f(10, 2) and f(10, 7) and not f(10, 8))
+        dec = holidays.view(date(2026, 12, 20))["month"]["days"]
+        self.assertEqual([x["d"] for x in dec if x["fast"]], [23, 24, 25])   # 13-15 Rajab
+
     def test_month(self):
         v = holidays.view(date(2026, 12, 20))
         m = v["month"]

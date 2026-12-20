@@ -210,10 +210,13 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .hwd{text-align:center;font-size:calc(var(--hs)*.5);font-weight:700;letter-spacing:.15vh;text-transform:uppercase;color:var(--t-muted);padding-bottom:.3vh}
 .hwd.fri{color:var(--t-accent)}
 .hd{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:.5vh .5vw;border-radius:.9vh;background:rgb(var(--t-tint) / .05);min-height:0;overflow:hidden}
-.hd .g{font-size:calc(var(--hs)*.85);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.hd .g{font-size:calc(var(--hs)*.85);font-weight:400;line-height:1;font-variant-numeric:tabular-nums}
 .hd .h{align-self:flex-end;font-size:calc(var(--hs)*.5);color:var(--t-muted);font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
 .hd .h i{font-style:normal;color:var(--t-accent);font-weight:700}
 .hd.fri .g{color:var(--t-accent)}
+.hd.fast .g{font-weight:900;text-decoration:underline;text-decoration-color:var(--t-accent);text-decoration-thickness:.35vh;text-underline-offset:.5vh}
+.hd.now.fast .g{text-decoration-color:var(--t-on)}
+.hleg{margin-top:.6vh;font-size:calc(var(--hs)*.45);color:var(--t-muted);text-align:center}.hleg b{color:var(--t-ink);font-weight:900;text-decoration:underline;text-decoration-color:var(--t-accent);text-underline-offset:.4vh}
 .hd.hol{background:rgb(var(--t-tint) / .1);box-shadow:inset 0 0 0 2px var(--t-accent)}
 .hd.hol::after{content:"";position:absolute;top:.6vh;right:.5vw;width:calc(var(--hs)*.3);height:calc(var(--hs)*.3);border-radius:50%;background:var(--t-accent)}
 .hd.now{background:var(--t-accent);color:var(--t-on)}
@@ -450,7 +453,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .hbody{grid-template-columns:1fr;gap:16px}
   .hgrid{grid-auto-rows:auto;gap:4px}
   .hd{min-height:46px;padding:4px 5px;border-radius:8px}.hd .g{font-size:16px}.hd .h{font-size:11px}
-  .hwd{font-size:11px;letter-spacing:0}
+  .hwd{font-size:11px;letter-spacing:0}.hleg{font-size:12px}
   .hr{padding:8px 0}.hr .hn b{font-size:15px;white-space:normal}.hr .hn span{font-size:12px;white-space:normal}.hr .hin{font-size:13px}
   .hr .hn b .ar{display:block;margin:0;text-align:left;font-size:14px}.hr .hin small{white-space:normal;max-width:96px;margin-left:auto;font-size:11px}
   .hr .hdate{width:44px}.hr .hdate b{font-size:18px}.hr .hdate span{font-size:10px}
@@ -1589,13 +1592,14 @@ function renderCal(){
   let cells = wd.map((w, i) => `<div class="hwd${i === 4 ? " fri" : ""}">${w}</div>`).join("");
   for(let i = 0; i < M.lead; i++) cells += `<div class="hd blank"></div>`;
   for(const x of M.days){
-    const cls = ["hd", x.today ? "now" : "", x.holiday ? "hol" : "", x.friday ? "fri" : ""].filter(Boolean).join(" ");
+    const cls = ["hd", x.today ? "now" : "", x.holiday ? "hol" : "", x.friday ? "fri" : "", x.fast ? "fast" : ""].filter(Boolean).join(" ");
+    const tip = [x.holiday && x.holiday.name, x.fast && `Sunnah fast · ${x.fast}`].filter(Boolean).join(" · ");
     const h = x.hd === 1 ? `<i>1 ${HMON[x.hm - 1]}</i>` : x.hd;
-    cells += `<div class="${cls}"${x.holiday ? ` title="${esc(x.holiday.name)}"` : ""}><span class="g">${x.d}</span><span class="h">${h}</span></div>`;
+    cells += `<div class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="g">${x.d}</span><span class="h">${h}</span></div>`;
   }
   const month = `<div class="hmonth"><div class="hmhead"><button class="hnav" type="button" aria-label="Month before" onclick="calMonth(-1)">‹</button>
     <div class="hmt"><b>${esc(M.title)}</b><span>${esc(M.hijri_title)}</span><span class="ar" lang="ar" dir="rtl">${esc(M.hijri_title_ar)}</span></div>
-    <button class="hnav" type="button" aria-label="Month after" onclick="calMonth(1)">›</button></div><div class="hgrid">${cells}</div></div>`;
+    <button class="hnav" type="button" aria-label="Month after" onclick="calMonth(1)">›</button></div><div class="hgrid">${cells}</div><div class="hleg"><b>Bold, underlined</b> · sunnah fasts: white days, 9–10 Muharram, 1–9 Dhu al-Hijjah, 2–7 Shawwal</div></div>`;
   const rows = (d.upcoming || []).map(h => {
     const when = h.days === 0 ? "Today" : h.days === 1 ? "Tomorrow" : `in ${h.days} days`;
     const wk = calDate(h.date, {weekday: "short", day: "numeric", month: "short", year: "numeric"}).replace(",", "");
