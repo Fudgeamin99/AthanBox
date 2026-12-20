@@ -287,6 +287,7 @@ ol.steps .muted{font-size:13px}
     <button onclick="openScreen('display?live=1')" title="Makkah live with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg>Makkah live</button>
     <button onclick="openScreen('display?crypto=1')" title="Live crypto prices with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Crypto</button>
     <button onclick="openScreen('display?gold=1')" title="Gold prices with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg>Gold</button>
+    <button onclick="openScreen('display?calendar=1')" title="The Islamic calendar and the holidays ahead, with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M15.5 13.5a3 3 0 1 0 0 5 3.6 3.6 0 0 1 0-5z"/></svg>Calendar</button>
     <button data-page="security" id="secbtn" hidden title="Fail2ban, whitelist and blacklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
     <!-- Settings is always the last item in the menu: add new pages above it -->
     <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
@@ -327,6 +328,7 @@ const ICON = {
   stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
   gold:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M15.5 13.5a3 3 0 1 0 0 5 3.6 3.6 0 0 1 0-5z"/></svg>',
   trend:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
   broadcast:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg>',
   server:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
@@ -501,6 +503,7 @@ function normalize(c){
   c.crypto = c.crypto || {coins:["bitcoin","ethereum"], currency:"gbp", button:true};
   c.crypto.coins = c.crypto.coins || [];
   c.gold = Object.assign({currency:"gbp", karat:22, button:true}, c.gold || {});
+  c.calendar = Object.assign({button:true, adjust:0, hide:[]}, c.calendar || {});
   c.quran_line = Object.assign({enabled:true, live_ext:"700", playlist_ext:"701", playlist:[], shuffle:false}, c.quran_line || {});
   c.prayers.enabled = c.prayers.enabled || PRAYERS.slice();
   c.prayers.skip_days = c.prayers.skip_days || [];
@@ -1737,7 +1740,8 @@ function pageDisplay(){
   <div class="row" style="margin-bottom:16px"><button class="btn primary" onclick="openScreen('display')">${icon(ICON.screen)} Open the prayer-times screen</button>
     <button class="btn" onclick="openScreen('display?live=1')">${icon(ICON.broadcast)} Open with Makkah live</button>
     <button class="btn" onclick="openScreen('display?crypto=1')">${icon(ICON.trend)} Open with crypto</button>
-    <button class="btn" onclick="openScreen('display?gold=1')">${icon(ICON.gold)} Open with gold</button></div>
+    <button class="btn" onclick="openScreen('display?gold=1')">${icon(ICON.gold)} Open with gold</button>
+    <button class="btn" onclick="openScreen('display?calendar=1')">${icon(ICON.calendar)} Open with the calendar</button></div>
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Preview</h2>
       <div class="seg"><label><input type="radio" name="pv" ${DP.live||DP.kids?"":"checked"} onchange="DP.live=false;DP.kids=false;postLook()">Prayer times</label><label><input type="radio" name="pv" ${DP.live&&!DP.kids?"checked":""} onchange="DP.live=true;DP.kids=false;postLook()">With Makkah live</label><label><input type="radio" name="pv" ${DP.kids?"checked":""} onchange="DP.live=false;DP.kids=true;postLook()">Kids screen</label></div></div>
     <div class="dprev"><iframe id="dprev" src="display?preview=1" title="Preview of the prayer-times screen" tabindex="-1" aria-hidden="true"></iframe></div></div>
@@ -1771,7 +1775,8 @@ function pageDisplay(){
     <div class="row"><button class="btn" id="live-check" onclick="checkLive()">Check the stream</button><span id="live-result" class="muted"></span></div></div>
   ${camerasCardHTML()}
   ${cryptoCardHTML()}
-  ${goldCardHTML()}`;
+  ${goldCardHTML()}
+  ${calendarCardHTML()}`;
   fitPreview();
   if(previewObserver) previewObserver.disconnect();
   previewObserver = new ResizeObserver(fitPreview); previewObserver.observe($(".dprev"));
@@ -1866,6 +1871,19 @@ function goldCardHTML(){
     <div class="toggle-row"><div><div class="t">Gold button on screens</div><div class="d">Turn it off to take the Gold button off every screen.</div></div>${sw("gold.button", G.button !== false)}</div>
     <div class="grid2" style="margin-top:12px"><div class="field"><label for="g-cur">Prices in</label><select id="g-cur" data-path="gold.currency">${(META.crypto_currencies||["gbp"]).map(k => opt(k, CUR_NAMES[k] || k.toUpperCase(), G.currency)).join("")}</select></div>
       <div class="field"><label for="g-k">The 1 bhori card shows</label><select id="g-k" data-path="gold.karat" data-kind="int">${(META.gold_karats||[24,23,22,21]).map(k => opt(k, `${k} karat`, G.karat)).join("")}</select><div class="hint">22 karat is the usual jewellery gold.</div></div></div></div>`;
+}
+// ---- Calendar view: the month in the Western and Islamic calendars and the holidays ahead, in Makkah live's place
+function calendarCardHTML(){
+  const C = CFG.calendar, hide = C.hide || [];
+  const adj = [-2, -1, 0, 1, 2].map(n => opt(n, n === 0 ? "As calculated" : `${Math.abs(n)} day${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "ahead" : "back"}`, C.adjust || 0)).join("");
+  const pill = h => `<label class="pill" style="cursor:pointer"><input type="checkbox" data-path="calendar.hide" data-kind="hide" value="${esc(h.id)}" ${hide.includes(h.id) ? "" : "checked"}> ${esc(h.name)} <span class="muted">· ${esc(h.hijri)}</span></label>`;
+  const all = META.calendar_holidays || [], hols = all.filter(h => !h.disputed).map(pill).join(""), other = all.filter(h => h.disputed).map(pill).join("");
+  return `<div class="card" id="calcard"><h2>Calendar</h2>
+    <p class="muted" style="margin-top:0">This month with each day's Western and Islamic (Hijri) date, and the special days of the year ahead from the Quran and the sunnah, with the days until each, in Makkah live's place next to the prayer times. Press <b>Calendar</b> on a screen to show it. The Hijri dates come from the Islamic calendar AthanBox uses for Ramadan, and need no internet. When you set the first day of Ramadan on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.</p>
+    <div class="toggle-row"><div><div class="t">Calendar button on screens</div><div class="d">Turn it off to take the Calendar button off every screen.</div></div>${sw("calendar.button", C.button !== false)}</div>
+    <div class="grid2" style="margin-top:12px"><div class="field"><label for="h-adj">Hijri dates</label><select id="h-adj" data-path="calendar.adjust" data-kind="int">${adj}</select><div class="hint">If the month was sighted a day earlier than the calendar, choose 1 day ahead; a day later, 1 day back.</div></div></div>
+    <div class="field"><label>From the Quran and the authentic sunnah</label><div class="row" style="gap:8px;flex-wrap:wrap">${hols}</div></div>
+    <div class="field"><label>Kept by some masjids</label><div class="row" style="gap:8px;flex-wrap:wrap">${other}</div><div class="hint">These have no set observance in the Quran or the authentic sunnah that scholars agree on. Turn off any your masjid doesn't keep.</div></div></div>`;
 }
 function redrawCrypto(){ const el = $("#cryptocard"); if(el) el.outerHTML = cryptoCardHTML(); dirty(); }
 function toggleCoin(id){

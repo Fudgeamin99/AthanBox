@@ -6,6 +6,10 @@ to the client never makes a new Box version or Docker image. To publish a versio
 `__version__` in `azan_client.py`, add a new `## x.y.z - title` section at the top, point the
 install link in the README at the new tag, and merge it to main: the release is created by itself.
 
+## 0.8.2 - Calendar in Screen settings
+
+- **Calendar:** **What the screen shows** in Screen settings now offers **Calendar**, the new Islamic calendar view from AthanBox 0.15.0, next to Makkah live, Crypto and Gold. `azan-sip-client show calendar` does the same over SSH. With an older AthanBox the choice isn't offered.
+
 ## 0.8.1 - Gold in Screen settings
 
 - **Gold:** **What the screen shows** in Screen settings now offers **Gold**, the new gold prices view from AthanBox 0.14.12, next to Makkah live and Crypto. `azan-sip-client show gold` does the same over SSH. With an older AthanBox the choice isn't offered.

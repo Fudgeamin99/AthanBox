@@ -129,7 +129,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .dbell span{flex:1;min-width:0}
 .dbell button{all:unset;cursor:pointer;padding:1vh 2vh;border-radius:1.2vh;border:1px solid rgba(255,255,255,.3);font-size:2vh;font-weight:600}
 .dbell button:hover,.dbell button:focus-visible{background:rgba(255,255,255,.15)}
-.crypto .camchips,.crypto .dbell,.gold .camchips,.gold .dbell{display:none !important}
+.crypto .camchips,.crypto .dbell,.gold .camchips,.gold .dbell,.hcal .camchips,.hcal .dbell{display:none !important}
 /* All cameras: a grid of every camera, using the whole width, with the prayer times as cards below */
 .cgrid{display:none}
 .camgrid .player video#video,.camgrid .player .badge,.camgrid .player .pmsg,.camgrid .player .sound{display:none !important}
@@ -191,6 +191,53 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .gk .cchg{font-size:calc(var(--gs)*.55)}
 .gk .gu{font-size:.5em;font-weight:600;color:var(--t-muted)}
 .gk .gg{font-size:calc(var(--gs)*.45);color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ---- Calendar: a month in the Western and Islamic calendars, and the holidays ahead, in the place of Makkah live */
+.hpanel{display:none}
+.hcal .player{background:rgb(var(--t-tint) / .065);border:1px solid rgb(var(--t-tint) / .1);box-shadow:none}
+.hcal .player video,.hcal .player .badge,.hcal .player .pmsg,.hcal .player .sound{display:none !important}
+.hcal .hpanel{--hs:calc(3vh * var(--s) * var(--fit,1));display:flex;flex-direction:column;position:absolute;top:0;right:0;bottom:0;left:0;padding:2.4vh 2vw 1.6vh;color:var(--t-ink)}
+.hbody{flex:1;display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);gap:1.8vw;min-height:0}
+.hmonth{display:flex;flex-direction:column;min-height:0}
+.hmhead{display:flex;align-items:center;gap:1vw;margin-bottom:1vh}
+.hmhead .hmt{flex:1;min-width:0;text-align:center}
+.hmt b{display:block;font-size:calc(var(--hs)*1.05);line-height:1.15;white-space:nowrap}
+.hmt span{display:block;font-size:calc(var(--hs)*.6);color:var(--t-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmt .ar{color:var(--t-soft)}
+.hnav{all:unset;cursor:pointer;display:grid;place-items:center;width:calc(var(--hs)*1.5);height:calc(var(--hs)*1.5);border-radius:50%;border:1px solid rgb(var(--t-tint) / .25);font-size:calc(var(--hs)*.8);line-height:1;flex:none}
+.hnav:hover,.hnav:focus-visible{background:rgb(var(--t-tint) / .15)}
+.hnav[hidden]{visibility:hidden;display:grid}
+.hgrid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:.5vh .4vw;min-height:0}
+.hwd{text-align:center;font-size:calc(var(--hs)*.5);font-weight:700;letter-spacing:.15vh;text-transform:uppercase;color:var(--t-muted);padding-bottom:.3vh}
+.hwd.fri{color:var(--t-accent)}
+.hd{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:.5vh .5vw;border-radius:.9vh;background:rgb(var(--t-tint) / .05);min-height:0;overflow:hidden}
+.hd .g{font-size:calc(var(--hs)*.85);font-weight:400;line-height:1;font-variant-numeric:tabular-nums}
+.hd .h{align-self:flex-end;font-size:calc(var(--hs)*.5);color:var(--t-muted);font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.hd .h i{font-style:normal;color:var(--t-accent);font-weight:700}
+.hd.fri .g{color:var(--t-accent)}
+.hd.fast .g{font-weight:900;text-decoration:underline;text-decoration-color:var(--t-accent);text-decoration-thickness:.35vh;text-underline-offset:.5vh}
+.hd.now.fast .g{text-decoration-color:var(--t-on)}
+.hleg{margin-top:.6vh;font-size:calc(var(--hs)*.45);color:var(--t-muted);text-align:center}.hleg b{color:var(--t-ink);font-weight:900;text-decoration:underline;text-decoration-color:var(--t-accent);text-underline-offset:.4vh}
+.hd.hol{background:rgb(var(--t-tint) / .1);box-shadow:inset 0 0 0 2px var(--t-accent)}
+.hd.hol::after{content:"";position:absolute;top:.6vh;right:.5vw;width:calc(var(--hs)*.3);height:calc(var(--hs)*.3);border-radius:50%;background:var(--t-accent)}
+.hd.now{background:var(--t-accent);color:var(--t-on)}
+.hd.now .g,.hd.now .h,.hd.now .h i{color:var(--t-on)}
+.hd.now.hol::after{background:var(--t-on)}
+.hd.blank{background:transparent}
+.hlist{display:flex;flex-direction:column;min-height:0}
+.hlist .glabel{margin-bottom:.6vh}
+.hrows{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.hr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:1vw;padding:.9vh 0;border-top:1px solid rgb(var(--t-tint) / .1)}
+.hr:first-child{border-top:0}
+.hr .hdate{width:calc(var(--hs)*1.9);padding:.4vh 0;border-radius:.9vh;background:rgb(var(--t-tint) / .1);text-align:center;line-height:1.05}
+.hr .hdate b{display:block;font-size:calc(var(--hs)*.9);font-variant-numeric:tabular-nums}
+.hr .hdate span{display:block;font-size:calc(var(--hs)*.42);font-weight:700;letter-spacing:.1vh;text-transform:uppercase;color:var(--t-muted)}
+.hr.soon .hdate{background:var(--t-accent);color:var(--t-on)}.hr.soon .hdate span{color:var(--t-on)}
+.hr .hn{min-width:0}
+.hr .hn b{display:block;font-size:calc(var(--hs)*.68);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .hn b .ar{display:inline;unicode-bidi:isolate;font-weight:400;color:var(--t-soft);margin-left:.8vw}
+.hr .hn span{display:block;font-size:calc(var(--hs)*.48);color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .hin{text-align:right;white-space:nowrap;font-size:calc(var(--hs)*.55);font-weight:700;color:var(--t-accent);font-variant-numeric:tabular-nums}
+.hr .hin small{display:block;font-size:.8em;font-weight:600;color:var(--t-muted)}
 .cmsg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;text-align:center;color:var(--t-muted);font-size:2.4vh}
 .cmsg b{color:var(--t-ink);font-size:3vh}
 .live .side{flex:1 1 0;min-width:250px;padding:2.6vh 1.4vw;border-radius:1.8vh;background:rgb(var(--t-tint) / .065);border:1px solid rgb(var(--t-tint) / .1);overflow:hidden}
@@ -401,6 +448,15 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .gk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 12px}
   .gk .cbadge{grid-row:1 / 3}.gk .gp{grid-column:3;grid-row:1;margin:0;text-align:right}.gk .gg{grid-column:2;grid-row:2}.gk .cchg{grid-column:3;grid-row:2;text-align:right}
   .glabel{font-size:12px}.gk .gpur,.gk .gg{font-size:13px}.gk .gp{font-size:20px}.gk .cchg{font-size:13px}
+  .hcal .player{aspect-ratio:auto}
+  .hcal .hpanel{position:static;--hs:calc(20px*var(--s));padding:14px 12px 6px}
+  .hbody{grid-template-columns:1fr;gap:16px}
+  .hgrid{grid-auto-rows:auto;gap:4px}
+  .hd{min-height:46px;padding:4px 5px;border-radius:8px}.hd .g{font-size:16px}.hd .h{font-size:11px}
+  .hwd{font-size:11px;letter-spacing:0}.hleg{font-size:12px}
+  .hr{padding:8px 0}.hr .hn b{font-size:15px;white-space:normal}.hr .hn span{font-size:12px;white-space:normal}.hr .hin{font-size:13px}
+  .hr .hn b .ar{display:block;margin:0;text-align:left;font-size:14px}.hr .hin small{white-space:normal;max-width:96px;margin-left:auto;font-size:11px}
+  .hr .hdate{width:44px}.hr .hdate b{font-size:18px}.hr .hdate span{font-size:10px}
   .ctop{flex-wrap:wrap;gap:4px 12px}.ctop .ctitle{font-size:13px}.ctop .cupd,.cfoot{font-size:12px}.cfoot{flex-direction:column;align-items:stretch;gap:6px}.cdua .ar{font-size:15px}.cref{white-space:normal}
   .crow{grid-template-columns:auto minmax(0,1fr) 20% auto;column-gap:10px;padding:10px 0}
   .live .hero .name{font-size:calc(52px*var(--s)*var(--f,1))}
@@ -452,6 +508,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
       <div class="dbell" id="dbell" role="alert" hidden></div>
       <div class="cpanel" id="cpanel" aria-live="polite"></div>
       <div class="gpanel" id="gpanel" aria-live="polite"></div>
+      <div class="hpanel" id="hpanel"></div>
     </div>
     <div class="side">
       <section class="hero" id="hero" aria-live="polite"></section>
@@ -468,6 +525,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
     <button class="fbtn" id="livebtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><span>Makkah live</span></button>
     <button class="fbtn" id="cryptobtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Crypto</span></button>
     <button class="fbtn" id="goldbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg><span>Gold</span></button>
+    <button class="fbtn" id="calbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M15.5 13.5a3 3 0 1 0 0 5 3.6 3.6 0 0 1 0-5z"/></svg><span>Calendar</span></button>
     <button class="fbtn" id="cambtn" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>Camera</span></button>
     <button class="fbtn" id="tvsound" type="button" hidden></button>
     <button class="fbtn" id="fs" type="button" hidden onclick="fullScreen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Full screen</button>
@@ -555,7 +613,7 @@ function applyLook(L){
   if(S) render();
 }
 function layoutClasses(){  // the prayer times have their own layout next to Makkah live
-  const L = look(), list = !KIDS && !GR.on && (LV.on || CR.on || GD.on ? (L.live_layout || "list") : L.layout) === "list", b = document.body.classList;
+  const L = look(), list = !KIDS && !GR.on && (LV.on || CR.on || GD.on || HC.on ? (L.live_layout || "list") : L.layout) === "list", b = document.body.classList;
   b.toggle("l-list", list); b.toggle("l-cards", !list);
 }
 let uiTimer = null;
@@ -750,6 +808,9 @@ async function load(){
     // Gold: ?gold=1 in the address, else what this screen chose last
     const qg = new URLSearchParams(location.search).get("gold"), mg = store.get("azanGold");
     if(!PREVIEW && st.gold_button !== false && (qg !== null ? qg !== "0" : mg === "1")) setGold(true, false);
+    // Calendar: ?calendar=1 in the address, else what this screen chose last
+    const qh = new URLSearchParams(location.search).get("calendar"), mh = store.get("azanCal");
+    if(!PREVIEW && st.calendar_button !== false && (qh !== null ? qh !== "0" : mh === "1")) setCal(true, false);
     // A camera: ?camera=<name or id> in the address, else the one this screen showed last
     const qm = new URLSearchParams(location.search).get("camera"), mm = store.get("azanCam");
     const pick = qm !== null ? (/^(all|\*)$/i.test(qm) ? "*" : (cams().find(c => c.id === qm || c.name.toLowerCase() === qm.toLowerCase()) || cams()[0] || {}).id) : mm;
@@ -762,6 +823,8 @@ async function load(){
   if(CR.on && st.crypto_button === false) setCrypto(false, false);   // switched off on the Display page
   $("#goldbtn").hidden = PREVIEW || st.gold_button === false;
   if(GD.on && st.gold_button === false) setGold(false, false);
+  $("#calbtn").hidden = PREVIEW || st.calendar_button === false;
+  if(HC.on && st.calendar_button === false) setCal(false, false);
   camButtons();
   render(); azanCheck(); camEvent(st.camera_event);
 }
@@ -1037,6 +1100,7 @@ function playChime(vol){   // the phones' chime, made here: four soft notes
 const RELAY = "live/stream.m3u8";
 const CR = {on:false, timer:null, data:null, err:""};   // the Crypto view (below)
 const GD = {on:false, timer:null, data:null, err:""};   // the Gold view (below)
+const HC = {on:false, timer:null, back:null, data:null, err:"", m:0};   // the Calendar view (below)
 const LV = {on:false, hls:null, retry:null, wait:15, want:store.get("azanLiveSound") === "1", azanMuted:false, lastT:0, lastMove:0,
             directFailed:false, played:false, key:null};
 // A Reolink camera plays in Makkah live's place with the same player: CAM.id says which (null: Makkah live).
@@ -1163,10 +1227,11 @@ function setLive(on, remember, cam){
   if(on === LV.on && id === CAM.id && !remember && LV.started) return;
   if(on && CR.on) setCrypto(false, remember);   // Makkah live, the cameras, Crypto and Gold share the same place
   if(on && GD.on) setGold(false, remember);
+  if(on && HC.on) setCal(false, remember);
   if(on && GR.on) setGrid(false, false);
   const switching = on && LV.on && id !== CAM.id;
   LV.on = on; LV.started = true; CAM.id = id;
-  document.body.classList.toggle("live", on || CR.on || GD.on || GR.on);
+  document.body.classList.toggle("live", on || CR.on || GD.on || HC.on || GR.on);
   layoutClasses();
   if(S) render();
   const b = $("#livebtn"), mk = on && !id;
@@ -1227,9 +1292,10 @@ function setGrid(on, remember){
   if(on && (LV.on || CAM.id)) setLive(false, remember);
   if(on && CR.on) setCrypto(false, remember);
   if(on && GD.on) setGold(false, remember);
+  if(on && HC.on) setCal(false, remember);
   GR.on = on;
   document.body.classList.toggle("camgrid", on);
-  document.body.classList.toggle("live", on || LV.on || CR.on || GD.on);
+  document.body.classList.toggle("live", on || LV.on || CR.on || GD.on || HC.on);
   layoutClasses();
   if(remember){ store.set("azanCam", on ? "*" : ""); if(on) store.set("azanCamLast", "*"); }
   camButtons();
@@ -1289,7 +1355,7 @@ function camEvent(ev){   // from /api/state and, on a TV screen, /api/tv
   else if(ev.seq === CAM.seen) return;
   CAM.seen = ev.seq;
   if(ev.age > 30 || !camOf(ev.id)) return;
-  if(!CAM.back) CAM.back = {live: LV.on, cam: CAM.id, crypto: CR.on, gold: GD.on, grid: GR.on};
+  if(!CAM.back) CAM.back = {live: LV.on, cam: CAM.id, crypto: CR.on, gold: GD.on, cal: HC.on, grid: GR.on};
   setLive(true, false, ev.id);
   const d = $("#dbell");
   d.innerHTML = `${BELL}<span>${esc(ev.kind === "person" ? `Someone is at ${ev.name}` : `Doorbell · someone is at ${ev.name}`)}</span><button type="button">Close</button>`;
@@ -1302,7 +1368,7 @@ function endBell(goBack){
   $("#dbell").hidden = true;
   const b = CAM.back; CAM.back = null;
   if(!b || !goBack) return;
-  if(b.crypto) setCrypto(true, false); else if(b.gold) setGold(true, false); else if(b.grid) setGrid(true, false); else setLive(b.live, false, b.cam);
+  if(b.crypto) setCrypto(true, false); else if(b.gold) setGold(true, false); else if(b.cal) setCal(true, false); else if(b.grid) setGrid(true, false); else setLive(b.live, false, b.cam);
 }
 
 // ---------------------------------------------------------------- Crypto
@@ -1313,9 +1379,10 @@ function setCrypto(on, remember){
   if(on && LV.on) setLive(false, remember);
   if(on && GR.on) setGrid(false, remember);
   if(on && GD.on) setGold(false, remember);
+  if(on && HC.on) setCal(false, remember);
   CR.on = on;
   document.body.classList.toggle("crypto", on);
-  document.body.classList.toggle("live", on || LV.on || GR.on || GD.on);
+  document.body.classList.toggle("live", on || LV.on || GR.on || GD.on || HC.on);
   layoutClasses();
   const b = $("#cryptobtn");
   b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -1402,9 +1469,10 @@ function setGold(on, remember){
   if(on && LV.on) setLive(false, remember);
   if(on && GR.on) setGrid(false, remember);
   if(on && CR.on) setCrypto(false, remember);
+  if(on && HC.on) setCal(false, remember);
   GD.on = on;
   document.body.classList.toggle("gold", on);
-  document.body.classList.toggle("live", on || LV.on || GR.on || CR.on);
+  document.body.classList.toggle("live", on || LV.on || GR.on || CR.on || HC.on);
   layoutClasses();
   const b = $("#goldbtn");
   b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -1472,6 +1540,97 @@ function fitGold(el){
 }
 addEventListener("resize", () => { if(GD.on) renderGold(); });
 $("#goldbtn").addEventListener("click", () => setGold(!GD.on, true));
+
+// ---------------------------------------------------------------- Calendar
+// A month with each day's Western (Gregorian) and Islamic (Hijri) date, and the Islamic holidays of the
+// year ahead, in Makkah live's place. AthanBox works them out (/api/calendar, the tabular Islamic calendar
+// with the Display page's adjustment); this screen asks again every 10 minutes, so the day moves on by itself.
+// ‹ and › show other months; after 2 minutes the screen goes back to this month.
+function setCal(on, remember){
+  if(remember) endBell(false);
+  if(on && LV.on) setLive(false, remember);
+  if(on && GR.on) setGrid(false, remember);
+  if(on && CR.on) setCrypto(false, remember);
+  if(on && GD.on) setGold(false, remember);
+  HC.on = on;
+  document.body.classList.toggle("hcal", on);
+  document.body.classList.toggle("live", on || LV.on || GR.on || CR.on || GD.on);
+  layoutClasses();
+  const b = $("#calbtn");
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.querySelector("span").textContent = on ? "Hide calendar" : "Calendar";
+  if(remember) store.set("azanCal", on ? "1" : "0");
+  clearInterval(HC.timer); HC.timer = null; clearTimeout(HC.back); HC.m = 0;
+  if(on){ renderCal(); fetchCal(); HC.timer = setInterval(fetchCal, 600000); }
+  if(S) render();
+}
+async function fetchCal(){
+  try{
+    const r = await fetch("api/calendar?m=" + HC.m, {cache: "no-store"});
+    if(!r.ok) throw new Error("AthanBox didn't answer");
+    HC.data = await r.json(); HC.err = "";
+  }catch(e){ HC.err = "Can't reach AthanBox for the calendar"; }
+  renderCal();
+}
+function calMonth(step){
+  HC.m = step ? HC.m + step : 0;
+  clearTimeout(HC.back);
+  if(HC.m) HC.back = setTimeout(() => calMonth(0), 120000);
+  fetchCal();
+}
+const HMON = ["Muh", "Saf", "Rab I", "Rab II", "Jum I", "Jum II", "Raj", "Sha", "Ram", "Shaw", "Dhul Q", "Dhul H"];
+function calDate(iso, opt){ const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", opt); }
+function renderCal(){
+  if(!HC.on) return;
+  const d = HC.data, el = $("#hpanel");
+  const top = `<div class="ctop"><div class="ctitle">Islamic calendar</div><div class="cupd">${d ? `Today · ${esc(d.today_text)} · <b>${esc(d.hijri)}</b>` : ""}</div></div>`;
+  if(!d){
+    el.innerHTML = top + `<div class="cmsg"><b>Calendar</b>${esc(HC.err || "Getting the calendar…")}</div>`;
+    return;
+  }
+  const M = d.month, wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  let cells = wd.map((w, i) => `<div class="hwd${i === 4 ? " fri" : ""}">${w}</div>`).join("");
+  for(let i = 0; i < M.lead; i++) cells += `<div class="hd blank"></div>`;
+  for(const x of M.days){
+    const cls = ["hd", x.today ? "now" : "", x.holiday ? "hol" : "", x.friday ? "fri" : "", x.fast ? "fast" : ""].filter(Boolean).join(" ");
+    const tip = [x.holiday && x.holiday.name, x.fast && `Sunnah fast · ${x.fast}`].filter(Boolean).join(" · ");
+    const h = x.hd === 1 ? `<i>1 ${HMON[x.hm - 1]}</i>` : x.hd;
+    cells += `<div class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="g">${x.d}</span><span class="h">${h}</span></div>`;
+  }
+  const month = `<div class="hmonth"><div class="hmhead"><button class="hnav" type="button" aria-label="Month before" onclick="calMonth(-1)">‹</button>
+    <div class="hmt"><b>${esc(M.title)}</b><span>${esc(M.hijri_title)}</span><span class="ar" lang="ar" dir="rtl">${esc(M.hijri_title_ar)}</span></div>
+    <button class="hnav" type="button" aria-label="Month after" onclick="calMonth(1)">›</button></div><div class="hgrid">${cells}</div><div class="hleg"><b>Bold, underlined</b> · sunnah fasts: white days, 9–10 Muharram, 1–9 Dhu al-Hijjah, 2–7 Shawwal</div></div>`;
+  const rows = (d.upcoming || []).map(h => {
+    const when = h.days === 0 ? "Today" : h.days === 1 ? "Tomorrow" : `in ${h.days} days`;
+    const wk = calDate(h.date, {weekday: "short", day: "numeric", month: "short", year: "numeric"}).replace(",", "");
+    const night = h.night && h.eve ? `<small>from the evening of ${calDate(h.eve, {weekday: "short", day: "numeric", month: "short"}).replace(",", "")}</small>` : "";
+    return `<div class="hr${h.days <= 7 ? " soon" : ""}"><div class="hdate"><b>${Number(h.date.slice(8))}</b><span>${calDate(h.date, {month: "short"})}</span></div>
+      <div class="hn"><b>${esc(h.name)}<span class="ar" lang="ar" dir="rtl">${esc(h.ar)}</span></b><span>${esc(h.hijri)} · ${esc(wk)}</span></div>
+      <div class="hin">${when}${night}</div></div>`;
+  }).join("") || `<div class="cmsg">No holidays in the year ahead</div>`;
+  const adj = d.adjust ? ` · moved ${Math.abs(d.adjust)} day${Math.abs(d.adjust) === 1 ? "" : "s"} ${d.adjust > 0 ? "ahead" : "back"} for the moonsighting` : "";
+  const foot = `<div class="cfoot"><div class="cdua"><span class="ar" lang="ar" dir="rtl">${esc(d.hijri_ar)}</span><span class="cduaen">${esc(d.today_text)}</span></div>`
+    + `<div class="cref">Hijri dates from the Islamic calendar${adj}<br>They can differ by a day with the moonsighting</div></div>`;
+  el.innerHTML = top + `<div class="hbody">${month}<div class="hlist"><div class="glabel">Coming up · special days</div><div class="hrows">${rows}</div></div></div>` + foot;
+  fitCal(el);
+}
+// Shrink the month until it fits, then leave out the holidays that don't fit below the last one shown
+function fitCal(el){
+  if(matchMedia("(max-aspect-ratio:1/1)").matches) return;   // a phone scrolls
+  el.style.removeProperty("--fit");
+  let fit = 1;
+  for(let i = 0; i < 4; i++){
+    const g = el.querySelector(".hgrid"); if(!g) return;
+    if(g.scrollHeight <= g.clientHeight + 1) break;
+    fit *= Math.max(.5, g.clientHeight / g.scrollHeight * .97);
+    el.style.setProperty("--fit", fit.toFixed(3));
+  }
+  const box = el.querySelector(".hrows"); if(!box) return;
+  const rows = [...box.querySelectorAll(".hr")];
+  while(rows.length > 1 && box.scrollHeight > box.clientHeight + 1) rows.pop().remove();
+}
+addEventListener("resize", () => { if(HC.on) renderCal(); });
+$("#calbtn").addEventListener("click", () => setCal(!HC.on, true));
 
 // ---------------------------------------------------------------- settings, full screen
 // Settings: sign in here, then the control panel opens.
