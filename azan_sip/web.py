@@ -1209,7 +1209,8 @@ class Service:
                 "crypto_currencies": list(crypto.CURRENCIES), "crypto_max": crypto.MAX_COINS,
                 "gold_karats": list(gold.KARATS),
                 "calendar_holidays": [{"id": h[0], "name": h[1], "ar": h[2],
-                                       "hijri": f"{h[4]} {holidays.MONTHS[h[3] - 1]}"} for h in holidays.HOLIDAYS],
+                                       "hijri": f"{h[4]} {holidays.MONTHS[h[3] - 1]}",
+                                       "disputed": h[0] in holidays.DISPUTED} for h in holidays.HOLIDAYS],
                 "quran_online": quranline.ONLINE_NAME,
                 "folder": str(self.base)}
 

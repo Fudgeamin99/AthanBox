@@ -20,19 +20,30 @@ MONTHS_AR = ("محرم", "صفر", "ربيع الأول", "ربيع الآخر",
              "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
 
 # id, name, Arabic name, Hijri month, Hijri day, night (kept on the night before: the evening of the day before)
+# The days set by the Quran and the authentic sunnah: the two Eids, Arafah, Ashura, Ramadan and its last ten
+# nights, the ten days of Dhu al-Hijjah and the days of Tashreeq, and the start of the year and of the sacred
+# months (Quran 9:36: Muharram, Rajab, Dhu al-Qadah and Dhu al-Hijjah).
 HOLIDAYS = (
     ("new_year", "Islamic New Year", "رأس السنة الهجرية", 1, 1, False),
     ("ashura", "Day of Ashura", "يوم عاشوراء", 1, 10, False),
     ("mawlid", "Mawlid an-Nabi", "المولد النبوي", 3, 12, False),
+    ("rajab", "Sacred month of Rajab", "شهر رجب الحرام", 7, 1, False),
     ("isra_miraj", "Isra and Mi'raj", "الإسراء والمعراج", 7, 27, True),
     ("mid_shaban", "Mid-Sha'ban (Shab-e-Barat)", "ليلة النصف من شعبان", 8, 15, True),
     ("ramadan", "First day of Ramadan", "أول رمضان", 9, 1, False),
-    ("qadr", "Laylat al-Qadr", "ليلة القدر", 9, 27, True),
+    ("last_ten", "Last ten nights", "العشر الأواخر", 9, 21, True),
+    ("qadr", "Laylat al-Qadr · 27th", "ليلة القدر", 9, 27, True),
     ("eid_fitr", "Eid al-Fitr", "عيد الفطر", 10, 1, False),
+    ("dhul_qadah", "Sacred month of Dhu al-Qadah", "ذو القعدة", 11, 1, False),
+    ("dhul_hijjah", "Ten days of Dhu al-Hijjah", "عشر ذي الحجة", 12, 1, False),
     ("arafah", "Day of Arafah", "يوم عرفة", 12, 9, False),
     ("eid_adha", "Eid al-Adha", "عيد الأضحى", 12, 10, False),
+    ("tashreeq", "Days of Tashreeq (11–13)", "أيام التشريق", 12, 11, False),
 )
 IDS = tuple(h[0] for h in HOLIDAYS)
+# Kept by some masjids, but with no set observance in the Quran or the authentic sunnah that scholars agree on:
+# off until the masjid turns them on, on the Display page.
+DISPUTED = ("mawlid", "isra_miraj", "mid_shaban")
 
 
 def sunnah_fast(m: int, d: int) -> str | None:
@@ -50,7 +61,7 @@ def sunnah_fast(m: int, d: int) -> str | None:
     return None
 MAX_ADJUST = 2
 AHEAD_DAYS = 366                 # the list shows the holidays of the year ahead
-DEFAULT = {"button": True, "adjust": 0, "hide": []}
+DEFAULT = {"button": True, "adjust": 0, "hide": list(DISPUTED)}
 
 
 def clean(cfg: dict | None) -> dict:
@@ -61,7 +72,7 @@ def clean(cfg: dict | None) -> dict:
         adj = int(c.get("adjust", 0))
     except (TypeError, ValueError):
         adj = 0
-    hide = c.get("hide") if isinstance(c.get("hide"), list) else []
+    hide = c.get("hide") if isinstance(c.get("hide"), list) else DEFAULT["hide"]   # never saved: the disputed days stay off
     return {"button": c.get("button", True) is not False,
             "adjust": max(-MAX_ADJUST, min(MAX_ADJUST, adj)),
             "hide": [h for h in IDS if h in {str(x) for x in hide}]}
@@ -96,7 +107,7 @@ def holidays_between(start: date, end: date, cfg: dict | None = None, ram: ramad
             if hid in hide:
                 continue
             g = gregorian(y, m, d, adj)
-            if own is not None and hid in ("ramadan", "qadr"):
+            if own is not None and hid in ("ramadan", "last_ten", "qadr"):
                 g = own + timedelta(days=d - 1)
             elif hid == "eid_fitr" and ram is not None:   # after the 29 or 30 days set on the Ramadan page
                 g = (own or gregorian(y, 9, 1, adj)) + timedelta(days=ram.days)

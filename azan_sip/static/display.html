@@ -1611,7 +1611,7 @@ function renderCal(){
   const adj = d.adjust ? ` · moved ${Math.abs(d.adjust)} day${Math.abs(d.adjust) === 1 ? "" : "s"} ${d.adjust > 0 ? "ahead" : "back"} for the moonsighting` : "";
   const foot = `<div class="cfoot"><div class="cdua"><span class="ar" lang="ar" dir="rtl">${esc(d.hijri_ar)}</span><span class="cduaen">${esc(d.today_text)}</span></div>`
     + `<div class="cref">Hijri dates from the Islamic calendar${adj}<br>They can differ by a day with the moonsighting</div></div>`;
-  el.innerHTML = top + `<div class="hbody">${month}<div class="hlist"><div class="glabel">Coming up · Islamic holidays</div><div class="hrows">${rows}</div></div></div>` + foot;
+  el.innerHTML = top + `<div class="hbody">${month}<div class="hlist"><div class="glabel">Coming up · special days</div><div class="hrows">${rows}</div></div></div>` + foot;
   fitCal(el);
 }
 // Shrink the month until it fits, then leave out the holidays that don't fit below the last one shown

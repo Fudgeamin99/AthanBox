@@ -503,7 +503,7 @@ function normalize(c){
   c.crypto = c.crypto || {coins:["bitcoin","ethereum"], currency:"gbp", button:true};
   c.crypto.coins = c.crypto.coins || [];
   c.gold = Object.assign({currency:"gbp", karat:22, button:true}, c.gold || {});
-  c.calendar = Object.assign({button:true, adjust:0, hide:[]}, c.calendar || {});
+  c.calendar = Object.assign({button:true, adjust:0, hide:["mawlid","isra_miraj","mid_shaban"]}, c.calendar || {});   // the disputed days start off (holidays.py)
   c.quran_line = Object.assign({enabled:true, live_ext:"700", playlist_ext:"701", playlist:[], shuffle:false}, c.quran_line || {});
   c.prayers.enabled = c.prayers.enabled || PRAYERS.slice();
   c.prayers.skip_days = c.prayers.skip_days || [];
@@ -1876,12 +1876,14 @@ function goldCardHTML(){
 function calendarCardHTML(){
   const C = CFG.calendar, hide = C.hide || [];
   const adj = [-2, -1, 0, 1, 2].map(n => opt(n, n === 0 ? "As calculated" : `${Math.abs(n)} day${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "ahead" : "back"}`, C.adjust || 0)).join("");
-  const hols = (META.calendar_holidays || []).map(h => `<label class="pill" style="cursor:pointer"><input type="checkbox" data-path="calendar.hide" data-kind="hide" value="${esc(h.id)}" ${hide.includes(h.id) ? "" : "checked"}> ${esc(h.name)} <span class="muted">· ${esc(h.hijri)}</span></label>`).join("");
+  const pill = h => `<label class="pill" style="cursor:pointer"><input type="checkbox" data-path="calendar.hide" data-kind="hide" value="${esc(h.id)}" ${hide.includes(h.id) ? "" : "checked"}> ${esc(h.name)} <span class="muted">· ${esc(h.hijri)}</span></label>`;
+  const all = META.calendar_holidays || [], hols = all.filter(h => !h.disputed).map(pill).join(""), other = all.filter(h => h.disputed).map(pill).join("");
   return `<div class="card" id="calcard"><h2>Calendar</h2>
-    <p class="muted" style="margin-top:0">This month with each day's Western and Islamic (Hijri) date, and the Islamic holidays of the year ahead with the days until each, in Makkah live's place next to the prayer times. Press <b>Calendar</b> on a screen to show it. The Hijri dates come from the Islamic calendar AthanBox uses for Ramadan, and need no internet. When you set the first day of Ramadan on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.</p>
+    <p class="muted" style="margin-top:0">This month with each day's Western and Islamic (Hijri) date, and the special days of the year ahead from the Quran and the sunnah, with the days until each, in Makkah live's place next to the prayer times. Press <b>Calendar</b> on a screen to show it. The Hijri dates come from the Islamic calendar AthanBox uses for Ramadan, and need no internet. When you set the first day of Ramadan on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.</p>
     <div class="toggle-row"><div><div class="t">Calendar button on screens</div><div class="d">Turn it off to take the Calendar button off every screen.</div></div>${sw("calendar.button", C.button !== false)}</div>
     <div class="grid2" style="margin-top:12px"><div class="field"><label for="h-adj">Hijri dates</label><select id="h-adj" data-path="calendar.adjust" data-kind="int">${adj}</select><div class="hint">If the month was sighted a day earlier than the calendar, choose 1 day ahead; a day later, 1 day back.</div></div></div>
-    <div class="field"><label>Holidays to show</label><div class="row" style="gap:8px;flex-wrap:wrap">${hols}</div></div></div>`;
+    <div class="field"><label>From the Quran and the authentic sunnah</label><div class="row" style="gap:8px;flex-wrap:wrap">${hols}</div></div>
+    <div class="field"><label>Kept by some masjids</label><div class="row" style="gap:8px;flex-wrap:wrap">${other}</div><div class="hint">These have no set observance in the Quran or the authentic sunnah that scholars agree on, so they start off. Turn on any your masjid keeps.</div></div></div>`;
 }
 function redrawCrypto(){ const el = $("#cryptocard"); if(el) el.outerHTML = cryptoCardHTML(); dirty(); }
 function toggleCoin(id){
