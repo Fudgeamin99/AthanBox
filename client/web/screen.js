@@ -3,7 +3,7 @@
 // AthanBox" whenever AthanBox can't be reached (back to the prayer times by itself). The volume
 // is the azan's and Makkah live's. Makkah live's sound is switched on and off in Screen settings, and
 // a change made there (on a phone, say) shows here for a moment.
-// What the screen shows (the prayer times alone, Makkah live, Crypto, Gold, a camera or All cameras) can be
+// What the screen shows (the prayer times alone, Makkah live, Crypto, Gold, Calendar, a camera or All cameras) can be
 // switched in Screen settings, on a phone too, without a mouse: this page tells the client what it shows
 // and can show, and switches when asked, the same as pressing the TV app's own buttons.
 // On a second screen (a silent copy inside /client/wall), the sound is left to the first one.
@@ -148,7 +148,7 @@
 
   // ---- What the screen shows, switched from Screen settings. The TV app's own state (GR, CAM, CR, LV,
   // cams() and its set... functions) is in the page's script, so each is looked for (typeof) before it's used.
-  const NAMES = {times: "Prayer times", live: "Makkah live", crypto: "Crypto", gold: "Gold", all: "All cameras"};
+  const NAMES = {times: "Prayer times", live: "Makkah live", crypto: "Crypto", gold: "Gold", calendar: "Calendar", all: "All cameras"};
   function camList(){ try{ return typeof cams !== "undefined" ? cams() : []; }catch(e){ return []; } }
   function viewNow(){
     try{
@@ -157,6 +157,7 @@
       if (typeof LV !== "undefined" && LV.on) return "live";
       if (typeof CR !== "undefined" && CR.on) return "crypto";
       if (typeof GD !== "undefined" && GD.on) return "gold";
+      if (typeof HC !== "undefined" && HC.on) return "calendar";
     }catch(e){}
     return "times";
   }
@@ -167,6 +168,8 @@
     if (typeof setCrypto !== "undefined" && cb && !cb.hidden) o.push({id: "crypto", name: NAMES.crypto});
     const gb = document.getElementById("goldbtn");
     if (typeof setGold !== "undefined" && gb && !gb.hidden) o.push({id: "gold", name: NAMES.gold});
+    const hb = document.getElementById("calbtn");
+    if (typeof setCal !== "undefined" && hb && !hb.hidden) o.push({id: "calendar", name: NAMES.calendar});
     const list = camList();
     if (list.length > 1 && typeof setGrid !== "undefined") o.push({id: "all", name: NAMES.all});
     for (const c of list) if (c && c.id) o.push({id: "cam:" + c.id, name: String(c.name || "Camera")});
@@ -179,9 +182,11 @@
         if (typeof LV !== "undefined" && LV.on) setLive(false, true);
         if (typeof CR !== "undefined" && CR.on) setCrypto(false, true);
         if (typeof GD !== "undefined" && GD.on) setGold(false, true);
+        if (typeof HC !== "undefined" && HC.on) setCal(false, true);
       } else if (v === "live") setLive(true, true);
       else if (v === "crypto") setCrypto(true, true);
       else if (v === "gold" && typeof setGold !== "undefined") setGold(true, true);
+      else if (v === "calendar" && typeof setCal !== "undefined") setCal(true, true);
       else if (v === "all"){ if (camList().length > 1) setGrid(true, true); else return false; }
       else if (v.startsWith("cam:")){ const id = v.slice(4); if (camList().some(c => c.id === id)) setLive(true, true, id); else return false; }
       else return false;

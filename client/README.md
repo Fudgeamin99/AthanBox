@@ -51,12 +51,12 @@ Phone or computer ──LAN──> azan-sip-client on port 8772 (Screen settings
   `azanLiveSound`, and in its `LV` object while it runs: `screen.js` sets both to match, and when
   that button is pressed it sets `"live_sound"` in turn. Until it is first set, `screen.js` sets
   it from the TV app's own choice. The TV app still keeps Makkah live quiet while the azan plays.
-- **What the screen shows** (the prayer times alone, Makkah live, Crypto, Gold, All cameras or one camera)
+- **What the screen shows** (the prayer times alone, Makkah live, Crypto, Gold, Calendar, All cameras or one camera)
   is switched in Screen settings, on the TV or from a phone, under *What the TV shows*, or over SSH
   with `azan-sip-client show [what]`. `screen.js` tells the client every few seconds what the TV app
   shows and can show (`POST /client/api/showing`, from the TV only). A choice is
-  `POST /client/api/view` (`{"show": "live"}`, or `times`, `crypto`, `gold`, `all`, `cam:<id>`); `screen.js`
-  picks it up within 2 seconds and calls the TV app's own `setLive`, `setGrid`, `setCrypto` or `setGold`, as
+  `POST /client/api/view` (`{"show": "live"}`, or `times`, `crypto`, `gold`, `calendar`, `all`, `cam:<id>`); `screen.js`
+  picks it up within 2 seconds and calls the TV app's own `setLive`, `setGrid`, `setCrypto`, `setGold` or `setCal`, as
   its buttons would, so the TV app keeps it for next time. Screen settings left open on the TV goes
   back to the prayer times by itself when a phone makes a choice. Nothing changes on AthanBox.
 - **Updates:** *Update now* in Screen settings writes `/var/lib/azan-sip-client/update-now`;

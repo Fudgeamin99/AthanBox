@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, gold, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, gold, holidays, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -378,6 +378,8 @@ class Service:
             cfg["crypto"] = crypto.clean(cfg["crypto"])
         if "gold" in cfg:
             cfg["gold"] = gold.clean(cfg["gold"])
+        if "calendar" in cfg:
+            cfg["calendar"] = holidays.clean(cfg["calendar"])
         if "cameras" in cfg:
             cfg["cameras"] = cameras.clean(cfg["cameras"])
         if "quran_line" in cfg:
@@ -1042,6 +1044,14 @@ class Service:
             title_style="" if title else "display:none", rows="\n".join(rows), note=esc(note))
 
 
+    # -- the Calendar view
+    def calendar(self, offset: int = 0) -> dict:
+        """Today in both calendars, a month and the Islamic holidays of the year ahead (/api/calendar)."""
+        with self.lock:
+            app, cfg = self.app, self.cfg
+        today = app.now().date() if app else date.today()
+        return holidays.view(today, cfg.get("calendar"), app.ramadan if app else None, offset)
+
     # -- state for the panel
     def state(self, demo: bool = False) -> dict:
         """demo: the Ramadan screens as on the 13th of Ramadan (the Ramadan page's preview button)."""
@@ -1057,6 +1067,7 @@ class Service:
                   "live": self.live_screen(),
                   "crypto_button": crypto.clean(self.cfg.get("crypto"))["button"],   # the Crypto button on screens
                   "gold_button": gold.clean(self.cfg.get("gold"))["button"],   # the Gold button on screens
+                  "calendar_button": holidays.clean(self.cfg.get("calendar"))["button"],   # the Calendar button on screens
                   "cameras": cameras.for_screens(self.cfg.get("cameras")),   # a Camera button for each (names only)
                   "camera_event": self.camera_event(),   # a doorbell press: screens show that camera
                   "quran_now": quranline.line(self.code).now_playing(),   # Quran by phone: what the playlist station is playing
@@ -1197,6 +1208,8 @@ class Service:
                 "crypto_popular": [{"id": i, "name": n, "symbol": s} for i, n, s in crypto.POPULAR],
                 "crypto_currencies": list(crypto.CURRENCIES), "crypto_max": crypto.MAX_COINS,
                 "gold_karats": list(gold.KARATS),
+                "calendar_holidays": [{"id": h[0], "name": h[1], "ar": h[2],
+                                       "hijri": f"{h[4]} {holidays.MONTHS[h[3] - 1]}"} for h in holidays.HOLIDAYS],
                 "quran_online": quranline.ONLINE_NAME,
                 "folder": str(self.base)}
 
@@ -1680,6 +1693,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(svc.crypto.get(svc.cfg.get("crypto")))
             if p == "/api/gold":   # the Gold view on the prayer-times screen: public, like the prayer times
                 return self._json(svc.gold.get(svc.cfg.get("gold")))
+            if p == "/api/calendar":   # the Calendar view on the prayer-times screen: public, like the prayer times
+                try:
+                    offset = int(parse_qs(url.query).get("m", ["0"])[0])
+                except ValueError:
+                    offset = 0
+                return self._json(svc.calendar(offset))
             if not self._authed():
                 return self._need_login()
             if p == "/api/crypto/search":   # the Display page: find a coin to add

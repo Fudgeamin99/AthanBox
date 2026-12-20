@@ -6,6 +6,15 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.15.0 - Calendar: the Western and Islamic calendars, and the holidays ahead
+
+- **Calendar view:** a new **Calendar** button on the prayer-times screen shows the Islamic calendar in Makkah live's place, next to the prayer times. On the left is this month, with each day's **Western (Gregorian)** date in large figures and its **Islamic (Hijri)** date below it; today, Fridays and holidays stand out, and the first day of each Hijri month is named. **‹** and **›** show other months, and the screen goes back to this month after 2 minutes. On the right, **Coming up** lists the Islamic holidays of the year ahead with both dates and the days until each: Islamic New Year, Ashura, Mawlid an-Nabi, Isra and Mi'raj, Mid-Sha'ban (Shab-e-Barat), the first day of Ramadan, Laylat al-Qadr, Eid al-Fitr, the Day of Arafah and Eid al-Adha. Holidays kept on the night before say from which evening. Press **Hide calendar**, **Makkah live**, **Crypto** or **Gold** to switch back. On a phone the month and the list stack.
+- **Choose on the Display page:** a new **Calendar** card moves every Hijri date up to 2 days ahead or back to match the moonsighting, picks which holidays to show, and has a switch that takes the Calendar button off every screen. Open a screen straight on the Calendar with **Calendar** in the menu or `/display?calendar=1`.
+- **Where the dates come from:** the same Islamic calendar AthanBox already uses for Ramadan, worked out on AthanBox, so it needs no internet. When the first day of Ramadan is set on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+- **Wyse screens:** the Calendar button works on them straight away. To also pick Calendar from **Screen settings**, update the Wyse to client 0.8.2.
+
 ## 0.14.13 - Gold: 1 bhori counts as 10 g, and the karat tiles show grams
 
 - **1 bhori is 10 g:** the 1 bhori card at the top now counts **1 bhori as 10 g**, instead of the traditional 11.664 g. The card says "10 g of 22 karat gold".
