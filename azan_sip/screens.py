@@ -217,8 +217,14 @@ def phone_wav(clip) -> bytes:
 
 
 def tone_wav(clip) -> bytes:
-    """The test chime at TV quality, with the same lead-in and ending as on the phones."""
+    """The test chime (or the warning beep) at TV quality, with the same lead-in and ending as on the phones."""
     rate, seconds = TV_RATE, clip.tone_seconds
+    if clip.source == "beep":
+        lead, tail = int(rate * clip.lead_in_ms / 1000), int(rate * 0.6)
+        out = array("h", bytes(2 * lead))
+        out.extend(array("h", audio.beep_samples(rate, clip.volume_db)))
+        out.extend(array("h", bytes(2 * tail)))
+        return _wav(out, rate)
     peak = min(32000.0, 12000.0 * 10 ** (clip.volume_db / 20))
     notes = [659.25, 523.25, 587.33, 392.0]
     seg = int(0.6 * rate)

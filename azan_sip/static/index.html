@@ -1553,13 +1553,18 @@ async function secBlockBanned(ip){
 function secSoon(){ [1200, 3000, 6000].forEach(ms=>setTimeout(()=>{ if(page==="security") loadSecurity().then(secLive); }, ms)); }
 
 // ---- Ramadan page: dates, extra sounds on the phones, Isha, the display and Eid
-const RDEF = {mode:"auto", start:"", days:30, suhoor_on:true, suhoor_minutes:10, suhoor_sound:"tone",
+const RDEF = {mode:"auto", start:"", days:30, suhoor_on:true, suhoor_minutes:10, suhoor_warning_sound:"beep",
   wakeup_on:false, wakeup_minutes:45, wakeup_sound:"tone", iftar_on:true, iftar_sound:"",
   before_iftar_on:false, before_iftar_minutes:5, before_iftar_sound:"tone", taraweeh_on:true, taraweeh_minutes:15, taraweeh_sound:"tone",
   qiyam_on:false, qiyam_time:"02:30", qiyam_sound:"tone", isha_mode:"calc", isha_time:"19:30", isha_after:90,
   theme_on:true, countdown_on:true, dua_on:true, counter_on:true, eid_on:true,
   eid_prayer1:"", eid_prayer2:"", takbeer_on:true, takbeer_minutes:30, takbeer_sound:""};
-function rset(){ return Object.assign({}, RDEF, CFG.ramadan || {}); }
+function rset(){
+  const R = Object.assign({}, RDEF, CFG.ramadan || {}), c = CFG.ramadan || {};
+  // up to Box 0.15.0 the Suhoor alert's sound was "suhoor_sound"; a recording picked for it is kept
+  if(!("suhoor_warning_sound" in c) && String(c.suhoor_sound || "").startsWith("audio/")) R.suhoor_warning_sound = c.suhoor_sound;
+  return R;
+}
 function addDays(iso, n){ const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function longDay(iso){ return iso ? new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"UTC"}) : ""; }
 function rStart(R){   // the first day in use: the one set here, unless that Ramadan is over; else the expected date
@@ -1570,14 +1575,14 @@ function rStart(R){   // the first day in use: the one set here, unless that Ram
 function shiftStart(n){ const R = rset(); CFG.ramadan.start = addDays(rStart(R).start, n); dirty(); render(); }
 function soundOpts(cur, tone=true, none=null){
   const files = (META.audio_files || []).map(f => "audio/" + f);
-  let o = (none !== null ? opt("", none, cur) : "") + (tone ? opt("tone", "Chime", cur) : "");
+  let o = (none !== null ? opt("", none, cur) : "") + (tone ? opt("beep", "Beep", cur) + opt("tone", "Chime", cur) : "");
   o += files.map(f => opt(f, f.slice(6), cur)).join("");
-  if(cur && cur !== "tone" && !files.includes(cur)) o += opt(cur, cur.replace(/^audio\//, "") + " (missing)", cur);
+  if(cur && cur !== "tone" && cur !== "beep" && !files.includes(cur)) o += opt(cur, cur.replace(/^audio\//, "") + " (missing)", cur);
   return o;
 }
 function testSound(v, label){
   if(!v) return toast("Choose a recording first", "bad");
-  test(v === "tone" ? {source:"tone", label} : {source:"file:" + v.replace(/^audio\//, ""), seconds:"default", label});
+  test(v === "tone" || v === "beep" ? {source:v, label} : {source:"file:" + v.replace(/^audio\//, ""), seconds:"default", label});
 }
 function pageRamadan(){
   const R = rset(), st = rStart(R), days = +R.days === 29 ? 29 : 30, sr = (S && S.ramadan) || {};
@@ -1602,8 +1607,8 @@ function pageRamadan(){
     <p class="muted" style="margin:12px 0 0;font-size:13px">${st.expected ? "This is the expected date from the Islamic calendar. " : "Set here. "}Change it when your masjid announces the moonsighting; every screen and phone follows.</p></div>
 
   <div class="card"><h2>On the phones</h2><p class="muted" style="margin:-6px 0 4px;font-size:13px">Extra sounds during Ramadan, on top of the five azans.</p>
-    ${row("Suhoor ends", "Tells everyone to stop eating, before the Fajr azan. Also sets the Sehri time on the display and timetable.",
-      `${num("ramadan.suhoor_minutes", R.suhoor_minutes, "Minutes before Fajr")}<span class="muted">min before Fajr</span>${sel("ramadan.suhoor_sound", R.suhoor_sound, "Suhoor ends sound")}`, "ramadan.suhoor_on", R.suhoor_on)}
+    ${row(`Last ${esc(R.suhoor_minutes)} minutes warning`, "Beeps before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. Also sets the Sehri time on the display and timetable.",
+      `${num("ramadan.suhoor_minutes", R.suhoor_minutes, "Minutes before Fajr")}<span class="muted">min before Fajr</span>${sel("ramadan.suhoor_warning_sound", R.suhoor_warning_sound, "Warning sound")}`, "ramadan.suhoor_on", R.suhoor_on)}
     ${row("Suhoor wake-up", "For i'tikaf, or anyone sleeping at the masjid.",
       `${num("ramadan.wakeup_minutes", R.wakeup_minutes, "Wake-up minutes before Fajr")}<span class="muted">min before Fajr</span>${sel("ramadan.wakeup_sound", R.wakeup_sound, "Wake-up sound")}`, "ramadan.wakeup_on", R.wakeup_on)}
     ${row("Iftar azan", "A different recording for the Maghrib azan during Ramadan.",
@@ -1640,7 +1645,7 @@ function pageRamadan(){
   </div>
 
   <div class="row" style="gap:10px"><button class="btn primary" onclick="window.open('ramadan/timetable','_blank')">Print the Ramadan timetable</button>
-    <button class="btn" onclick="testSound(rset().suhoor_sound,'Suhoor ends test')">${ICON.play} Test the Suhoor alert</button>
+    <button class="btn" onclick="testSound(rset().suhoor_warning_sound,'Suhoor warning test')">${ICON.play} Test the Suhoor warning</button>
     <span class="muted" style="font-size:13px">Recordings are added on the Azan sound page.</span></div>`;
 }
 

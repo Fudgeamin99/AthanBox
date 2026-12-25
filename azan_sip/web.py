@@ -1278,6 +1278,8 @@ class Service:
             clip = Clip("audio/" + Path(chime).name, app.base, chime_db, lead, chime_s)
         elif src == "tone":
             clip = Clip("tone", app.base, chime_db, lead, tone_seconds=chime_s)
+        elif src == "beep":
+            clip = Clip("beep", app.base, vol, lead)
         elif src in ADHAN_PRAYERS:
             clip = app.clip_for(src)
         elif src == "reminder":
@@ -1288,7 +1290,7 @@ class Service:
             clip = Clip("audio/" + Path(src[5:]).name, app.base, vol, lead)
         else:
             clip = app.default_clip
-        if req.get("seconds") and src != "tone":
+        if req.get("seconds") and src not in ("tone", "beep"):
             clip = Clip(clip.source, app.base, vol, lead, float(req["seconds"]))
         clip.check()
         targets, on_screens = None, None
