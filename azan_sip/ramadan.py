@@ -17,7 +17,9 @@ DEFAULTS = {
     "mode": "auto",               # auto: on for the dates below · on: on now · off
     "start": "",                  # first day of Ramadan, YYYY-MM-DD (empty: the expected date)
     "days": 30,                   # 29 or 30
-    "suhoor_on": True, "suhoor_minutes": 10, "suhoor_sound": "tone",
+    # The last minutes of Suhoor: a warning beep this many minutes before Fajr, which is also the
+    # Sehri time on the display and timetable. ("suhoor_sound" was its sound up to Box 0.15.0.)
+    "suhoor_on": True, "suhoor_minutes": 10, "suhoor_warning_sound": "beep",
     "wakeup_on": False, "wakeup_minutes": 45, "wakeup_sound": "tone",
     "iftar_on": True, "iftar_sound": "",            # empty: the normal Maghrib azan
     "before_iftar_on": False, "before_iftar_minutes": 5, "before_iftar_sound": "tone",
@@ -31,7 +33,7 @@ DEFAULTS = {
 
 # Sounds on the phones, in the order of the day
 EVENTS = ("qiyam", "wakeup", "suhoor", "iftar_reminder", "taraweeh", "takbeer")
-LABELS = {"qiyam": "Qiyam", "wakeup": "Suhoor wake-up", "suhoor": "Suhoor ends",
+LABELS = {"qiyam": "Qiyam", "wakeup": "Suhoor wake-up", "suhoor": "Suhoor last minutes warning",
           "iftar_reminder": "Before Iftar", "taraweeh": "Taraweeh", "takbeer": "Takbeer"}
 
 _TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
@@ -86,6 +88,11 @@ def settings(section: dict | None) -> dict:
     s = dict(DEFAULTS)
     if isinstance(section, dict):
         s.update({k: v for k, v in section.items() if k in DEFAULTS})
+        # Up to Box 0.15.0 the Suhoor alert was a chime ("suhoor_sound"). It's now a warning beep,
+        # but a recording the masjid picked for it is kept.
+        old = str(section.get("suhoor_sound") or "")
+        if "suhoor_warning_sound" not in section and old.startswith("audio/"):
+            s["suhoor_warning_sound"] = old
     return s
 
 

@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.15.1 - Ramadan: Suhoor is now a last 10 minutes warning beep
+
+- **Last 10 minutes warning:** on the Ramadan page, **Suhoor ends** is now **Last 10 minutes warning**. The phones (and TV screens) **beep** 10 minutes before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. The beep is three short, clear beeps, new in AthanBox and picked to start with. The minutes can still be changed, and the title follows them (for example "Last 15 minutes warning"). The time still sets the Sehri time on the display and the printed timetable, as before.
+- **Beep sound:** **Beep** is also offered next to **Chime** for the other Ramadan sounds (Suhoor wake-up, Before Iftar, Taraweeh and Qiyam). **Test the Suhoor warning** under the list plays it.
+- **After updating:** a box that used the Chime for the Suhoor alert now beeps. A box that picked one of its own recordings for it keeps that recording. To go back to the chime, pick **Chime** and press Save.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.15.0 - Calendar: the Western and Islamic calendars, and the holidays ahead
 
 - **Calendar view:** a new **Calendar** button on the prayer-times screen shows the Islamic calendar in Makkah live's place, next to the prayer times. On the left is this month, with each day's **Western (Gregorian)** date in large figures and its **Islamic (Hijri)** date below it; today, Fridays and holidays stand out, and the first day of each Hijri month is named. **‹** and **›** show other months, and the screen goes back to this month after 2 minutes. On the right, **Coming up** lists the special days of the year ahead from the Quran and the authentic sunnah, with both dates and the days until each: Islamic New Year, Ashura, the start of the sacred months Rajab and Dhu al-Qadah, the first day of Ramadan, its last ten nights, Laylat al-Qadr (the 27th night), Eid al-Fitr, the first ten days of Dhu al-Hijjah, the Day of Arafah, Eid al-Adha and the days of Tashreeq. Mawlid an-Nabi, Isra and Mi'raj and Mid-Sha'ban (Shab-e-Barat) are kept by some masjids but have no set observance in the Quran or the authentic sunnah that scholars agree on, so they're listed in their own group on the Display page. They're on to start with, and a masjid that doesn't keep them can turn them off there. Holidays kept on the night before say from which evening. Press **Hide calendar**, **Makkah live**, **Crypto** or **Gold** to switch back. On a phone the month and the list stack.
