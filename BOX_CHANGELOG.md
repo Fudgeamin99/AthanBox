@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.18.0 - AthanBox's wallpaper on provisioned phones
+
+- **Phone wallpaper:** Yealink and Poly / Polycom desk phones that set themselves up from **Phones › Remote provisioning** now get AthanBox's wallpaper, the Shahada in white calligraphy on black, made to the size of their screen: 320×240, 480×272, 800×480 or 1024×600. It covers Yealink T46, T48, T54, T57, T58, T29, T33, T44, T52 and VP59, and Poly VVX 400 to 600 series, VVX 1500 and Edge E350 to E550. Phones without a colour screen, models AthanBox doesn't recognise, and cordless bases are left as they are. The phone downloads the picture from its own provisioning link, so it works from outside the network too.
+- It's on by default. Switch it off under **Link settings › Phone wallpaper**. Phones that already have the picture keep it until it's changed on the phone.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.17.1 - Ramadan: Suhoor is now a last 10 minutes warning beep
 
 - **Last 10 minutes warning:** on the Ramadan page, **Suhoor ends** is now **Last 10 minutes warning**. The phones (and TV screens) **beep** 10 minutes before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. The beep is three short, clear beeps, new in AthanBox and picked to start with. The minutes can still be changed, and the title follows them (for example "Last 15 minutes warning"). The time still sets the Sehri time on the display and the printed timetable, as before.
