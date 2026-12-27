@@ -61,6 +61,20 @@ class Polycom(unittest.TestCase):
         self.assertEqual(p["tcpIpApp.sntp.daylightSavings.start.month"], "3")
         self.assertEqual(p["tcpIpApp.sntp.daylightSavings.stop.month"], "10")
 
+    def test_reboot_and_update(self):
+        pv = provision.Provisioner()
+        fetch = lambda name: pv.handle({"main": cfg()}, f"/provision/{KEY}/polycom/{name}", "192.168.1.50",  # noqa: E731
+                                       "192.168.1.20:8766", "192.168.1.20")[1]
+        flag = lambda: ET.fromstring(fetch(f"{MAC}-athanbox.cfg")).get("voIpProt.SIP.specialEvent.checkSync.alwaysReboot")  # noqa: E731
+        self.assertEqual(flag(), "0")   # Update now: no restart
+        pv.arm_restart(MAC)
+        fetch(f"{MAC}.cfg")             # the first check-sync: the phone downloads its files
+        self.assertEqual(flag(), "1")   # so the second one restarts it
+        pv.restart_sent(MAC)
+        pv.restarts[MAC]["sent"] -= 30  # it restarts, and asks for its master file again
+        fetch(f"{MAC}.cfg")
+        self.assertEqual(flag(), "0")
+
     def test_quran_keys_in_directory(self):
         code, body, _ = get(cfg(), "polycom", f"{MAC}-directory.xml")
         self.assertEqual(code, 200)

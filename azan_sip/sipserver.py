@@ -439,9 +439,11 @@ class SipServer(threading.Thread):
         quranline.InboundCall(self, req, addr, kind, who.name or who.username, line).start()
 
     # ------------------------------------------------------------ remote provisioning: "Update now"
-    def check_sync(self, usernames: set[str], timeout: float = 4.0) -> list[dict]:
+    def check_sync(self, usernames: set[str], timeout: float = 4.0, reboot: bool = False) -> list[dict]:
         """Ask every phone signed in with these accounts to download its settings again (NOTIFY with
-        Event: check-sync, which Yealink, Grandstream, Snom and others understand). One result per sign-in."""
+        Event: check-sync, which Yealink, Polycom and others understand). One result per sign-in.
+        `reboot`: restart while doing it ("Reboot and update"), so settings that only take effect when the phone
+        starts, such as a Polycom's wallpaper, show straight away."""
         jobs = [(self.accounts[u], b) for u, bs in self.active().items() if u in usernames and u in self.accounts
                 for b in bs]
 
@@ -458,7 +460,7 @@ class SipServer(threading.Thread):
                              f"Via: SIP/2.0/UDP {lip}:{self.port};branch=z9hG4bK{_rand(12)};rport",
                              "Max-Forwards: 70", f"From: <sip:azan@{lip}:{self.port}>;tag={tag}", f"To: <{b.contact}>",
                              f"Call-ID: {cid}", f"CSeq: {cseq} NOTIFY", f"Contact: <sip:azan@{lip}:{self.port}>",
-                             "Event: check-sync;reboot=false", "Subscription-State: terminated",
+                             f"Event: check-sync;reboot={'true' if reboot else 'false'}", "Subscription-State: terminated",
                              f"User-Agent: azan-sip/{__version__}"] + ([auth] if auth else []) + ["Content-Length: 0"]
                     self.send(("\r\n".join(lines) + "\r\n\r\n").encode(), b.addr)
                     deadline = time.monotonic() + timeout
@@ -481,8 +483,9 @@ class SipServer(threading.Thread):
             finally:
                 self.calls.pop(cid, None)
             ok = 200 <= status < 300
-            log.info("Remote provisioning: asked %s (%s, %s) to fetch its settings again: %s", acct.name or acct.username,
-                     b.addr[0], b.user_agent or "phone", "accepted" if ok else f"answered {status}" if status else "no answer")
+            log.info("Remote provisioning: asked %s (%s, %s) to %s: %s", acct.name or acct.username,
+                     b.addr[0], b.user_agent or "phone", "restart and fetch its settings" if reboot else "fetch its settings again",
+                     "accepted" if ok else f"answered {status}" if status else "no answer")
             return {"username": acct.username, "from": f"{b.addr[0]}:{b.addr[1]}", "device": b.user_agent,
                     "ok": ok, "status": status}
 

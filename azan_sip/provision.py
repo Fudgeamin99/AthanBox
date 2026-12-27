@@ -563,7 +563,7 @@ class Yealink:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "", wallpaper: str = "") -> str:
+                   name: str = "", wallpaper: str = "", reboot: bool = False) -> str:
         out = ["#!version:1.0.0.1", "## From AthanBox: this phone's AthanBox lines."]
         for line, a, _t in lines:
             n = f"account.{line}"
@@ -653,8 +653,6 @@ class Polycom:
             p += [(f"voIpProt.SIP.alertInfo.{i}.value", value), (f"voIpProt.SIP.alertInfo.{i}.class", "custom1")]
         p += [("se.rt.custom1.name", "AthanBox"), ("se.rt.custom1.type", "answer"), ("se.rt.custom1.ringer", "ringer1"),
               ("call.autoAnswer.micMute", 1),
-              # "Update now" on AthanBox's Phones page (SIP NOTIFY check-sync): download the settings again
-              ("voIpProt.SIP.specialEvent.checkSync.alwaysReboot", 0),
               # Check for changes once a day, so a new password reaches the phone by itself
               ("prov.polling.enabled", 1), ("prov.polling.mode", "rel"), ("prov.polling.period", 86400),
               # behind a router (a phone outside AthanBox's network): keep the way back open
@@ -682,7 +680,7 @@ class Polycom:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "", wallpaper: str = "") -> str:
+                   name: str = "", wallpaper: str = "", reboot: bool = False) -> str:
         mac_ = name[:12]
         if name.endswith("-directory.xml"):
             # Speed dials show on the phone's free line keys, and dial on its first line: only when that's AthanBox's
@@ -692,7 +690,10 @@ class Polycom:
             return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!-- From AthanBox: Quran by phone keys -->\n'
                     f"<directory><item_list>{body}</item_list></directory>\n")
         if name.endswith("-athanbox.cfg"):
-            p = []
+            # "Update now" (SIP NOTIFY check-sync): download the settings again without a restart. Polycom has no
+            # "restart now" NOTIFY, so "Reboot and update" first sends this as 1, then a second check-sync restarts it.
+            # It's here, not in athanbox-common.cfg, as only this one phone restarts (and the first file listed wins)
+            p = [("voIpProt.SIP.specialEvent.checkSync.alwaysReboot", 1 if reboot else 0)]
             for line, a, _t in lines:
                 n = f"reg.{line}"
                 label = _v(a.get("name")) or "Azan"
@@ -717,6 +718,35 @@ class Provisioner:
         self.lock = threading.Lock()
         self.failures: dict[str, list[float]] = {}
         self.seen: dict[str, dict] = {}   # mac -> the last download, for the Phones page
+        # "Reboot and update" on a Polycom: mac -> {"until": when it gives up, "sent": when the restarting
+        # check-sync went (0: not yet)}. While it's here the phone's file says to restart on check-sync
+        self.restarts: dict[str, dict] = {}
+
+    def brand_of(self, phone_mac: str, site: str = sites.MAIN) -> str:
+        """The brand of a phone's last download ("Yealink", "Polycom"; "" if it hasn't asked yet)."""
+        with self.lock:
+            return (self.seen.get(f"{site}/{phone_mac}") or {}).get("brand", "")
+
+    def arm_restart(self, phone_mac: str, seconds: float = 300):
+        with self.lock:
+            self.restarts[phone_mac] = {"until": time.time() + seconds, "sent": 0.0}
+
+    def restart_sent(self, phone_mac: str):
+        with self.lock:
+            if phone_mac in self.restarts:
+                self.restarts[phone_mac]["sent"] = time.time()
+
+    def _restarting(self, phone_mac: str, name: str) -> bool:
+        """Whether this phone's file should say to restart on check-sync. Ends when the phone starts again (it
+        asks for its master file after the restarting check-sync went), or after a few minutes."""
+        with self.lock:
+            r = self.restarts.get(phone_mac)
+            if not r:
+                return False
+            if time.time() > r["until"] or (r["sent"] and time.time() - r["sent"] > 2 and name == f"{phone_mac}.cfg"):
+                del self.restarts[phone_mac]
+                return False
+            return True
 
     def _refused(self, ip: str) -> bool:
         now = time.time()
@@ -813,7 +843,8 @@ class Provisioner:
             # from the same link the phone used, so it works from outside the network too
             via = _host_from(host_header) and (host_header or "").strip()
             wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{path[:path.rindex('/') + 1]}athanbox-wallpaper-{size}.jpg"
-        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper).encode(), plain
+        reboot = self._restarting(phone, name)
+        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper, reboot).encode(), plain
 
 
 def _host_from(raw: str) -> str:
