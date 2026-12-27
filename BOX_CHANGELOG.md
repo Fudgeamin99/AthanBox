@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.17.1 - Ramadan: Suhoor is now a last 10 minutes warning beep
+
+- **Last 10 minutes warning:** on the Ramadan page, **Suhoor ends** is now **Last 10 minutes warning**. The phones (and TV screens) **beep** 10 minutes before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. The beep is three short, clear beeps, new in AthanBox and picked to start with. The minutes can still be changed, and the title follows them (for example "Last 15 minutes warning"). The time still sets the Sehri time on the display and the printed timetable, as before.
+- **Beep sound:** **Beep** is also offered next to **Chime** for the other Ramadan sounds (Suhoor wake-up, Before Iftar, Taraweeh and Qiyam). **Test the Suhoor warning** under the list plays it.
+- **After updating:** a box that used the Chime for the Suhoor alert now beeps. A box that picked one of its own recordings for it keeps that recording. To go back to the chime, pick **Chime** and press Save.
+- **Debian:** update as usual in Settings → Updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.17.0 - Polycom remote provisioning, Quran keys on the phones, and a shorter phone guide
 
 - **Polycom remote provisioning:** Phones › Remote provisioning now has a **Polycom** link next to the Yealink one, for Poly / Polycom desk phones (VVX, Edge E, SoundPoint IP and Trio on UC Software 4 or later). Paste it into the phone's **Settings → Provisioning Server → Server Address** (Server Type HTTP), or hand it out with DHCP option 66. The phone downloads its AthanBox lines, auto-answer for AthanBox's calls only (other calls still ring), the clock (AthanBox's time zone, daylight saving and an internet time server) and a daily check for changes. **Update now** works on Polycom too. The phone list shows Polycom phones with their model, such as VVX 411.

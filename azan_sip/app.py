@@ -17,18 +17,19 @@ from .sip import SipCall, SipTarget
 log = logging.getLogger("azan-sip")
 
 ADHAN_PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+BUILTIN = ("tone", "beep")   # the built-in test chime and warning beep, made here instead of read from a file
 
 
 # ------------------------------------------------------------------- audio
 class Clip:
-    """An audio file (or the built-in test chime) prepared on demand per codec."""
+    """An audio file (or the built-in test chime or warning beep) prepared on demand per codec."""
 
     def __init__(self, source: str, base: Path, volume_db: float = 0.0, lead_in_ms: int = 400,
                  max_seconds: float | None = None, tone_seconds: float = 6.0, repeat_seconds: float | None = None):
         self.source = source
         self.repeat_seconds = repeat_seconds
         self.tone_seconds = tone_seconds
-        self.path = None if source == "tone" else (base / source).resolve()
+        self.path = None if source in BUILTIN else (base / source).resolve()
         self.volume_db, self.lead_in_ms, self.max_seconds = volume_db, lead_in_ms, max_seconds
         self._cache: dict[str, bytes] = {}
         self._lock = threading.Lock()
@@ -36,8 +37,12 @@ class Clip:
     def get(self, codec: str) -> bytes:
         with self._lock:
             if codec not in self._cache:
-                body = (audio.tone(self.tone_seconds, codec, self.volume_db) if self.path is None
-                        else audio.load(self.path, codec, self.volume_db))
+                if self.source == "beep":
+                    body = audio.beep(codec, self.volume_db)
+                elif self.path is None:
+                    body = audio.tone(self.tone_seconds, codec, self.volume_db)
+                else:
+                    body = audio.load(self.path, codec, self.volume_db)
                 if self.max_seconds:
                     body = body[: int(self.max_seconds * audio.SAMPLE_RATE)]
                 if self.repeat_seconds and body:   # play it again and again for this long
@@ -218,8 +223,9 @@ class AzanApp:
         self.ramadan_clips = {}
         for name, key in (("suhoor", "suhoor"), ("wakeup", "wakeup"), ("iftar_reminder", "before_iftar"),
                           ("taraweeh", "taraweeh"), ("qiyam", "qiyam")):
-            if r.get(f"{key}_on") and r.get(f"{key}_sound"):
-                self.ramadan_clips[name] = mk(r[f"{key}_sound"])
+            sound = r.get("suhoor_warning_sound" if key == "suhoor" else f"{key}_sound")
+            if r.get(f"{key}_on") and sound:
+                self.ramadan_clips[name] = mk(sound)
         if r.get("takbeer_on") and r.get("takbeer_sound") and r.get("eid_prayer1"):
             self.ramadan_clips["takbeer"] = Clip(r["takbeer_sound"], self.base, vol, lead,
                                                  repeat_seconds=max(1, self.ramadan.num("takbeer_minutes")) * 60)

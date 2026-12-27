@@ -162,5 +162,24 @@ def tone(seconds: float = 6.0, codec: str = "PCMU", gain_db: float = 0.0) -> byt
     return encode_pcm16(out, codec.upper())
 
 
+def beep_samples(rate: int = SAMPLE_RATE, gain_db: float = 0.0, beeps: int = 3) -> list[int]:
+    """Short, clear warning beeps: 1 kHz for 0.25 s, then 0.25 s of quiet, three times."""
+    peak = min(32000.0, 12000.0 * 10 ** (gain_db / 20))
+    on, off, ramp = int(0.25 * rate), int(0.25 * rate), 0.005
+    out = []
+    for _ in range(beeps):
+        for i in range(on):
+            t = i / rate
+            env = min(1.0, t / ramp, (on - i) / rate / ramp)   # soft edges, so it doesn't click
+            out.append(int(peak * env * math.sin(2 * math.pi * 1000.0 * t)))
+        out.extend([0] * off)
+    return out
+
+
+def beep(codec: str = "PCMU", gain_db: float = 0.0) -> bytes:
+    """The built-in warning beep (the "beep" sound in the control panel)."""
+    return encode_pcm16(beep_samples(SAMPLE_RATE, gain_db), codec.upper())
+
+
 def silence(ms: int, codec: str) -> bytes:
     return bytes([0xFF if codec.upper() == "PCMU" else 0xD5]) * int(SAMPLE_RATE * ms / 1000)
