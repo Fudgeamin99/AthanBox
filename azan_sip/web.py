@@ -637,7 +637,7 @@ class Service:
     def set_provisioning(self, req: dict) -> dict:
         cfg = copy.deepcopy(self.cfg)
         p = cfg.setdefault("provisioning", {})
-        for k in ("enabled", "keys"):   # keys: the Quran by phone keys on desk phones
+        for k in ("enabled", "keys", "wallpaper"):   # keys: the Quran by phone keys; wallpaper: the phones' wallpaper
             if k in req:
                 p[k] = bool(req[k])
         if ("host" in req or "port" in req) and not self.primary:

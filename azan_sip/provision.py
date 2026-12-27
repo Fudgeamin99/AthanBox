@@ -16,6 +16,9 @@ auto-answer on, so nobody has to type the SIP details on the phone.
 Brands: the link names the brand, as each brand asks for its own file names: Yealink (desk phones and
 DECT bases) and Polycom (VVX, Edge E, SoundPoint IP and Trio). Another brand is another entry in BRANDS.
 
+Wallpaper: desk phones with a colour screen also get AthanBox's wallpaper (the Shahada, white on black, in
+azan_sip/wallpapers/ at each screen size), unless "Phone wallpaper" is off.
+
 Quran keys: desk phones also get two speed-dial keys for Quran by phone (quranline.py), such as 700 for the
 live recitation from Makkah and 701 for the Quran playlist, on their AthanBox line, unless "Quran keys" is off.
 """
@@ -28,6 +31,7 @@ import secrets
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from . import security, sites
 from .sipserver import login
@@ -56,6 +60,7 @@ def settings(cfg: dict) -> dict:
     allow = p.get("allow") or []
     return {"enabled": bool(p.get("enabled")), "key": str(p.get("key") or ""), "port": port,
             "host": str(p.get("host") or "").strip(), "keys": p.get("keys") is not False,
+            "wallpaper": p.get("wallpaper") is not False,
             "allow": [str(x) for x in allow] if isinstance(allow, list) else []}
 
 
@@ -482,6 +487,30 @@ def quran_keys(cfg: dict) -> list[tuple[str, str]]:
     return [("Makkah live", q["live_ext"]), ("Quran", q["playlist_ext"])]
 
 
+WALLPAPERS = Path(__file__).with_name("wallpapers")
+_WALLPAPER = re.compile(r"^athanbox-wallpaper-(\d{3,4}x\d{3})\.jpg$")
+
+
+def wallpaper_size(brand: str, model_: str) -> str:
+    """The wallpaper's size for a phone's colour screen, such as "480x272" ("" for a phone without one, or one
+    AthanBox doesn't know)."""
+    m = (model_ or "").upper().replace(" ", "")
+    if brand == "Yealink":
+        for prefixes, size in ((("T58", "VP59"), "1024x600"), (("T48", "T57"), "800x480"),
+                               (("T46", "T54", "T29", "T38", "T32"), "480x272"), (("T52", "T33", "T44", "T34"), "320x240")):
+            if m.startswith(prefixes):
+                return size
+    elif brand == "Polycom":
+        hit = re.match(r"VVX(\d{3,4})$", m)
+        if hit:
+            n = int(hit.group(1))
+            return {450: "480x272", 1500: "800x480"}.get(n, "480x272" if 600 <= n < 700 else "320x240" if 400 <= n < 600 else "")
+        hit = re.match(r"EDGEE(\d{3})$", m)
+        if hit:
+            return {"350": "320x240", "400": "320x240", "450": "320x240", "500": "320x240", "550": "480x272"}.get(hit.group(1), "")
+    return ""
+
+
 def _xml(text) -> str:
     """A value for an XML attribute or element (Polycom's files)."""
     return _v("0" if text == 0 else text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
@@ -534,7 +563,7 @@ class Yealink:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "") -> str:
+                   name: str = "", wallpaper: str = "") -> str:
         out = ["#!version:1.0.0.1", "## From AthanBox: this phone's AthanBox lines."]
         for line, a, _t in lines:
             n = f"account.{line}"
@@ -583,6 +612,10 @@ class Yealink:
                 key += 1
                 out += [f"linekey.{key}.type = 13", f"linekey.{key}.value = {_v(number)}",
                         f"linekey.{key}.label = {_v(label)}", f"linekey.{key}.line = {first}"]
+        if wallpaper and not any(str(a.get("handset") or "").isdigit() for _n, a, _t in lines):
+            out += ["# AthanBox's wallpaper, the size of this phone's screen",
+                    f"wallpaper_upload.url = {_v(wallpaper)}",
+                    f"phone_setting.backgrounds = Config:{_v(wallpaper.rsplit('/', 1)[-1])}"]
         return "\n".join(out) + "\n"
 
 
@@ -649,7 +682,7 @@ class Polycom:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "") -> str:
+                   name: str = "", wallpaper: str = "") -> str:
         mac_ = name[:12]
         if name.endswith("-directory.xml"):
             # Speed dials show on the phone's free line keys, and dial on its first line: only when that's AthanBox's
@@ -667,6 +700,10 @@ class Polycom:
                       (f"{n}.auth.userId", a.get("username")), (f"{n}.auth.password", a.get("password")),
                       (f"{n}.server.1.address", host), (f"{n}.server.1.port", port),
                       (f"{n}.server.1.transport", "UDPOnly"), (f"{n}.server.1.expires", 300), (f"{n}.lineKeys", 1)]
+            if wallpaper:   # AthanBox's wallpaper, the size of this phone's screen, from this same link
+                file = wallpaper.rsplit("/", 1)[-1]
+                p += [("bg.color.bm.1.name", file), ("bg.color.selection", "2,1"),
+                      ("bg.hiRes.color.bm.1.name", file), ("bg.hiRes.color.selection", "2,1")]
             return Polycom._params("From AthanBox: this phone's AthanBox lines", p)
         return Polycom.master(["athanbox-common.cfg", f"{mac_}-athanbox.cfg"])
 
@@ -737,6 +774,12 @@ class Provisioner:
         name = parts[2].lower() if len(parts) == 3 else ""
         if brand is None or not name:
             return 404, b"Not found", plain
+        pic = _WALLPAPER.match(name)
+        if pic:
+            f = WALLPAPERS / name
+            if s["wallpaper"] and f.is_file():
+                return 200, f.read_bytes(), "image/jpeg"
+            return 404, b"Not found", plain
         if brand.common.match(name):
             try:
                 clk = clock(cfg)
@@ -764,7 +807,13 @@ class Provisioner:
         lines = [(n, {**a, "username": login(site, a.get("username", ""))}, t) for n, a, t in lines]
         log.info("Provisioning: sent %s phone %s (%s) its AthanBox line%s: %s", brand.name, pretty(phone), ip,
                  "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
-        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name).encode(), plain
+        wallpaper = ""
+        size = wallpaper_size(brand.name, model(agent)) if s["wallpaper"] else ""
+        if size and (WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file():
+            # from the same link the phone used, so it works from outside the network too
+            via = _host_from(host_header) and (host_header or "").strip()
+            wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{path[:path.rindex('/') + 1]}athanbox-wallpaper-{size}.jpg"
+        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper).encode(), plain
 
 
 def _host_from(raw: str) -> str:

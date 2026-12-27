@@ -89,6 +89,7 @@ curl -fsS "$url${path}805ec0000001.cfg" | grep -q '^linekey.2.value = 700' || { 
 ppath=${path%/yealink/}/polycom/
 curl -fsS "$url${ppath}805ec0000001.cfg" | grep -q '805ec0000001-athanbox.cfg' || { echo "FAIL: a Polycom phone got no master file"; exit 1; }
 curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" | grep -q 'reg.1.auth.password=' || { echo "FAIL: a Polycom phone got no line"; exit 1; }
+curl -fsS "$url${ppath}athanbox-wallpaper-480x272.jpg" -o /dev/null || { echo "FAIL: the phone wallpaper isn't in the image"; exit 1; }
 curl -fsS "$url${ppath}athanbox-common.cfg" | grep -q 'tcpIpApp.sntp.gmtOffset=' || { echo "FAIL: a Polycom phone got no clock"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' \
      -d '{"mac": "80:5E:C0:00:00:02", "name": "Base", "lines": 2, "cordless": true, "keep": "1"}' \

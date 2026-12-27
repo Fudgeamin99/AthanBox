@@ -103,6 +103,51 @@ class Yealink(unittest.TestCase):
         self.assertIn("local_time.time_zone = +0", body.decode())
 
 
+YEALINK_UA = "Yealink SIP-T54W 96.86.0.100 00:15:65:12:34:56"
+POLYCOM_UA = "FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001"
+
+
+class Wallpaper(unittest.TestCase):
+    def test_sizes(self):
+        self.assertEqual(provision.wallpaper_size("Yealink", "T54W"), "480x272")
+        self.assertEqual(provision.wallpaper_size("Yealink", "T48U"), "800x480")
+        self.assertEqual(provision.wallpaper_size("Yealink", "T58W"), "1024x600")
+        self.assertEqual(provision.wallpaper_size("Yealink", "T42U"), "")   # no colour screen
+        self.assertEqual(provision.wallpaper_size("Polycom", "VVX 411"), "320x240")
+        self.assertEqual(provision.wallpaper_size("Polycom", "VVX 601"), "480x272")
+        self.assertEqual(provision.wallpaper_size("Polycom", "Edge E550"), "480x272")
+
+    def test_every_size_has_a_picture(self):
+        for size in ("320x240", "480x272", "800x480", "1024x600"):
+            self.assertTrue((provision.WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file(), size)
+
+    def test_yealink(self):
+        body = get(cfg(), "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode()
+        self.assertIn(f"wallpaper_upload.url = http://192.168.1.20:8766/provision/{KEY}/yealink/athanbox-wallpaper-480x272.jpg", body)
+        self.assertIn("phone_setting.backgrounds = Config:athanbox-wallpaper-480x272.jpg", body)
+
+    def test_polycom(self):
+        p = ET.fromstring(get(cfg(), "polycom", f"{MAC}-athanbox.cfg", POLYCOM_UA)[1]).attrib
+        self.assertEqual(p["bg.color.bm.1.name"], "athanbox-wallpaper-480x272.jpg")
+        self.assertEqual(p["bg.color.selection"], "2,1")
+
+    def test_picture_served_from_the_link(self):
+        code, body, ctype = get(cfg(), "polycom", "athanbox-wallpaper-320x240.jpg")
+        self.assertEqual((code, ctype), (200, "image/jpeg"))
+        self.assertTrue(body.startswith(b"\xff\xd8"))
+        self.assertEqual(get(cfg(), "yealink", "athanbox-wallpaper-999x999.jpg")[0], 404)
+
+    def test_off(self):
+        c = cfg()
+        c["provisioning"]["wallpaper"] = False
+        self.assertNotIn("wallpaper", get(c, "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        self.assertEqual(get(c, "yealink", "athanbox-wallpaper-480x272.jpg")[0], 404)
+
+    def test_not_on_cordless_or_unknown_models(self):
+        self.assertNotIn("wallpaper", get(cfg(cordless=True), "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        self.assertNotIn("wallpaper", get(cfg(), "yealink", f"{MAC}.cfg", "")[1].decode())
+
+
 class Clock(unittest.TestCase):
     def test_seconds_and_parts(self):
         c = provision.clock({"location": {"timezone": "America/New_York"}}, datetime(2026, 6, 1, tzinfo=timezone.utc))
