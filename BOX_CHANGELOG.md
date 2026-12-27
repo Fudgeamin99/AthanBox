@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.17.0 - Polycom remote provisioning, Quran keys on the phones, and a shorter phone guide
+
+- **Polycom remote provisioning:** Phones › Remote provisioning now has a **Polycom** link next to the Yealink one, for Poly / Polycom desk phones (VVX, Edge E, SoundPoint IP and Trio on UC Software 4 or later). Paste it into the phone's **Settings → Provisioning Server → Server Address** (Server Type HTTP), or hand it out with DHCP option 66. The phone downloads its AthanBox lines, auto-answer for AthanBox's calls only (other calls still ring), the clock (AthanBox's time zone, daylight saving and an internet time server) and a daily check for changes. **Update now** works on Polycom too. The phone list shows Polycom phones with their model, such as VVX 411.
+- **Quran keys:** Yealink and Polycom desk phones get two speed-dial keys, **Makkah live** and **Quran**, which dial the Quran by phone extensions (700 and 701 unless changed on Your phones) on the AthanBox line. On Yealink they go on the line keys just after AthanBox's lines; on Polycom they show on the free line keys when AthanBox's line is line 1. Switch them off under **Link settings › Quran keys**. Cordless bases don't get them. The keys don't light up while the Quran is playing yet.
+- **Phone setup guide:** now covers just Yealink, Poly / Polycom and the phone systems (Grandstream UCM, FreePBX / Asterisk and 3CX). The Grandstream, Fanvil, Snom and Cisco phone entries go. A new entry, **Any other SIP device**, explains how to sign in any SIP phone as a user, or any phone system as a SIP trunk. First-time setup's multicast steps change the same way.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change: the provisioning port 8766 is already open.
+
 ## 0.16.0 - A tidier menu, Open a screen, and tabs on Display and Settings
 
 - **Menu in groups:** the control panel's menu goes from 14 items in one list to four groups: **Azan** (Prayer times, Azan sound, Ramadan), **Phones** (Your phones, Remote provisioning), **Screens** (Display, TV app), and **Security** and **Settings** at the bottom. Settings is still the last item. Remote provisioning is now always in the menu, not only while a Phones page is open.

@@ -13,8 +13,11 @@ auto-answer on, so nobody has to type the SIP details on the phone.
 - The SIP server address in the settings is the address the phone used to reach the link, unless the
   Phones page names one, so phones outside the network sign in to the same public address.
 
-Brands: the link names the brand, as each brand asks for its own file names. Yealink for now; another
-brand is another entry in BRANDS.
+Brands: the link names the brand, as each brand asks for its own file names: Yealink (desk phones and
+DECT bases) and Polycom (VVX, Edge E, SoundPoint IP and Trio). Another brand is another entry in BRANDS.
+
+Quran keys: desk phones also get two speed-dial keys for Quran by phone (quranline.py), such as 700 for the
+live recitation from Makkah and 701 for the Quran playlist, on their AthanBox line, unless "Quran keys" is off.
 """
 from __future__ import annotations
 
@@ -52,7 +55,7 @@ def settings(cfg: dict) -> dict:
         port = DEFAULT_PORT
     allow = p.get("allow") or []
     return {"enabled": bool(p.get("enabled")), "key": str(p.get("key") or ""), "port": port,
-            "host": str(p.get("host") or "").strip(),
+            "host": str(p.get("host") or "").strip(), "keys": p.get("keys") is not False,
             "allow": [str(x) for x in allow] if isinstance(allow, list) else []}
 
 
@@ -353,9 +356,16 @@ def _mac_or_none(text) -> str | None:
 
 
 def model(agent: str) -> str:
-    """The phone's model from its User-Agent, such as "T54W" from "Yealink SIP-T54W 96.86.0.100 ..."."""
-    hit = re.search(r"Yealink\s+(?:SIP-|W\d+B-)?([A-Za-z0-9-]{2,20})", agent or "")
-    return hit.group(1) if hit else ""
+    """The phone's model from its User-Agent, such as "T54W" from "Yealink SIP-T54W 96.86.0.100 ...", or
+    "VVX 411" from "FileTransport PolycomVVX-VVX_411-UA/6.4.0.0001" and "Edge E350" from "Poly/Edge E350-UA/8.0.0"."""
+    agent = agent or ""
+    hit = re.search(r"Yealink\s+(?:SIP-|W\d+B-)?([A-Za-z0-9-]{2,20})", agent)
+    if hit:
+        return hit.group(1)
+    hit = re.search(r"Poly(?:com)?[A-Za-z]*[-/]([A-Za-z]+)[_ ]?([A-Za-z]?\d{2,4}[A-Za-z]?)-UA", agent)
+    if hit:
+        return f"{hit.group(1)} {hit.group(2)}"
+    return ""
 
 
 def lines_for(cfg: dict, phone_mac: str) -> list[tuple[int, dict, dict]]:
@@ -445,15 +455,36 @@ def clock(cfg: dict, now: datetime | None = None) -> dict:
     changes = [c for c in changes if (c[0] + c[1]).year == year]
     offsets = [off(datetime(year, m, 1, tzinfo=timezone.utc)) for m in range(1, 13)] + [off(now)]
     std = min(offsets)
-    out = {"offset": _offset(std.total_seconds()), "dst": None}
+    out = {"offset": _offset(std.total_seconds()), "seconds": int(std.total_seconds()), "dst": None}
     starts = [c for c in changes if c[2] > c[1]]
     ends = [c for c in changes if c[2] < c[1]]
     if starts and ends:
         wall = lambda c: c[0] + c[1]   # the wall clock just before the change
         a, b = wall(starts[0]), wall(ends[0])
         out["dst"] = {"start": f"{a.month}/{a.day}/{a.hour}", "end": f"{b.month}/{b.day}/{b.hour}",
-                      "minutes": int((max(offsets) - std).total_seconds() // 60)}
+                      "minutes": int((max(offsets) - std).total_seconds() // 60),
+                      "starts": (a.month, a.day, a.hour), "ends": (b.month, b.day, b.hour)}
     return out
+
+
+def quran_keys(cfg: dict) -> list[tuple[str, str]]:
+    """(label, number) for each Quran by phone speed-dial key the desk phones get: none while "Quran keys"
+    or Quran by phone is off."""
+    if not settings(cfg)["keys"]:
+        return []
+    from . import quranline
+    try:
+        q = quranline.clean(cfg.get("quran_line"))
+    except ValueError:
+        return []
+    if not q["enabled"]:
+        return []
+    return [("Makkah live", q["live_ext"]), ("Quran", q["playlist_ext"])]
+
+
+def _xml(text) -> str:
+    """A value for an XML attribute or element (Polycom's files)."""
+    return _v("0" if text == 0 else text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 # ------------------------------------------------------------------ brands
@@ -465,7 +496,7 @@ class Yealink:
     own = re.compile(r"^([0-9a-f]{12})\.cfg$")
 
     @staticmethod
-    def common_file(clk: dict | None = None) -> str:
+    def common_file(clk: dict | None = None, name: str = "") -> str:
         return "\n".join([
             "#!version:1.0.0.1",
             "## From AthanBox: settings for every phone that uses this provisioning link.",
@@ -502,7 +533,8 @@ class Yealink:
         return out
 
     @staticmethod
-    def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int) -> str:
+    def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
+                   name: str = "") -> str:
         out = ["#!version:1.0.0.1", "## From AthanBox: this phone's AthanBox lines."]
         for line, a, _t in lines:
             n = f"account.{line}"
@@ -541,10 +573,105 @@ class Yealink:
             # cordless bases only (desk phones keep their own speaker volume)
             out += ["# Speaker at full volume at the start of every call, so the azan plays loud",
                     "voice.handfree.autoreset_spk_vol = 15"]
+        elif keys and lines:
+            # Desk phones: speed-dial keys for Quran by phone, dialled on the first AthanBox line, on the line keys
+            # just after the phone's AthanBox lines (keys 1 to n show the lines themselves)
+            first = lines[0][0]
+            key = max(n for n, _a, _t in lines)
+            out.append("# Quran by phone: a key for each extension, on the line keys after AthanBox's lines")
+            for label, number in keys:
+                key += 1
+                out += [f"linekey.{key}.type = 13", f"linekey.{key}.value = {_v(number)}",
+                        f"linekey.{key}.label = {_v(label)}", f"linekey.{key}.line = {first}"]
         return "\n".join(out) + "\n"
 
 
-BRANDS = {"yealink": Yealink}
+class Polycom:
+    """Polycom / Poly desk phones (VVX, Edge E, SoundPoint IP, Trio) on UC Software 4 or later. The phone asks for
+    <mac>.cfg, else 000000000000.cfg (the master file, which lists the other files to download), then those files:
+    athanbox-common.cfg (every phone's settings), <mac>-athanbox.cfg (its own lines) and <mac>-directory.xml (its
+    contacts, whose speed dials show on its free line keys). It also asks for files AthanBox doesn't give out,
+    such as sip.ld (new software) and <mac>-phone.cfg (changes made on the phone), which answer Not found."""
+    name = "Polycom"
+    common = re.compile(r"^(?:0{12}\.cfg|athanbox-common\.cfg)$")
+    own = re.compile(r"^([0-9a-f]{12})(?:\.cfg|-athanbox\.cfg|-directory\.xml)$")
+    # AthanBox's calls carry "Alert-Info: <http://www.notused.com>;info=alert-autoanswer" (sip.py): Polycom phones
+    # answer calls with that Alert-Info by themselves, and ring every other call as usual
+    ALERT = ("http://www.notused.com", "alert-autoanswer")
+
+    @staticmethod
+    def master(files: list[str]) -> str:
+        return ('<?xml version="1.0" standalone="yes"?>\n<!-- From AthanBox: the files this phone downloads -->\n'
+                f'<APPLICATION APP_FILE_PATH="sip.ld" CONFIG_FILES="{", ".join(files)}" MISC_FILES="" '
+                'LOG_FILE_DIRECTORY="" OVERRIDES_DIRECTORY="" CONTACTS_DIRECTORY="" LICENSE_DIRECTORY="" '
+                'USER_PROFILES_HOME="" CALL_LISTS_DIRECTORY="" COREFILE_DIRECTORY="" />\n')
+
+    @staticmethod
+    def _params(comment: str, params: list[tuple[str, object]]) -> str:
+        attrs = "\n  ".join(f'{k}="{_xml(v)}"' for k, v in params)
+        return f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!-- {comment} -->\n<polycomConfig\n  {attrs} />\n'
+
+    @staticmethod
+    def common_file(clk: dict | None = None, name: str = "") -> str:
+        if name.startswith("0"):   # the master file for a phone AthanBox doesn't know (yet): the shared settings only
+            return Polycom.master(["athanbox-common.cfg"])
+        p = []
+        for i, value in enumerate(Polycom.ALERT, 1):   # AthanBox's calls: answered straight away, without ringing
+            p += [(f"voIpProt.SIP.alertInfo.{i}.value", value), (f"voIpProt.SIP.alertInfo.{i}.class", "custom1")]
+        p += [("se.rt.custom1.name", "AthanBox"), ("se.rt.custom1.type", "answer"), ("se.rt.custom1.ringer", "ringer1"),
+              ("call.autoAnswer.micMute", 1),
+              # "Update now" on AthanBox's Phones page (SIP NOTIFY check-sync): download the settings again
+              ("voIpProt.SIP.specialEvent.checkSync.alwaysReboot", 0),
+              # Check for changes once a day, so a new password reaches the phone by itself
+              ("prov.polling.enabled", 1), ("prov.polling.mode", "rel"), ("prov.polling.period", 86400),
+              # behind a router (a phone outside AthanBox's network): keep the way back open
+              ("nat.keepalive.interval", 30)]
+        p += Polycom.clock_params(clk) if clk else []
+        return Polycom._params("From AthanBox: settings for every phone that uses this provisioning link", p)
+
+    @staticmethod
+    def clock_params(clk: dict) -> list[tuple[str, object]]:
+        """AthanBox's time zone, daylight saving and internet time (a time server from DHCP still comes first)."""
+        p = [("tcpIpApp.sntp.address", NTP_SERVERS[0]), ("tcpIpApp.sntp.address.overrideDHCP", 0),
+             ("tcpIpApp.sntp.gmtOffset", clk.get("seconds", 0)), ("tcpIpApp.sntp.gmtOffset.overrideDHCP", 1),
+             ("tcpIpApp.sntp.resyncPeriod", 3600)]
+        d = clk.get("dst")
+        if d and d.get("starts") and d.get("ends"):
+            (sm, sd, sh), (em, ed, eh) = d["starts"], d["ends"]
+            p += [("tcpIpApp.sntp.daylightSavings.enable", 1), ("tcpIpApp.sntp.daylightSavings.fixedDayEnable", 1),
+                  ("tcpIpApp.sntp.daylightSavings.start.month", sm), ("tcpIpApp.sntp.daylightSavings.start.date", sd),
+                  ("tcpIpApp.sntp.daylightSavings.start.time", sh),
+                  ("tcpIpApp.sntp.daylightSavings.stop.month", em), ("tcpIpApp.sntp.daylightSavings.stop.date", ed),
+                  ("tcpIpApp.sntp.daylightSavings.stop.time", eh)]
+        else:
+            p.append(("tcpIpApp.sntp.daylightSavings.enable", 0))
+        return p
+
+    @staticmethod
+    def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
+                   name: str = "") -> str:
+        mac_ = name[:12]
+        if name.endswith("-directory.xml"):
+            # Speed dials show on the phone's free line keys, and dial on its first line: only when that's AthanBox's
+            items = keys if keys and lines and lines[0][0] == 1 else []
+            body = "".join(f"<item><fn>{_xml(label)}</fn><ln></ln><ct>{_xml(number)}</ct><sd>{i}</sd></item>"
+                           for i, (label, number) in enumerate(items, 1))
+            return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!-- From AthanBox: Quran by phone keys -->\n'
+                    f"<directory><item_list>{body}</item_list></directory>\n")
+        if name.endswith("-athanbox.cfg"):
+            p = []
+            for line, a, _t in lines:
+                n = f"reg.{line}"
+                label = _v(a.get("name")) or "Azan"
+                p += [(f"{n}.address", a.get("username")), (f"{n}.label", label), (f"{n}.displayName", label),
+                      (f"{n}.auth.userId", a.get("username")), (f"{n}.auth.password", a.get("password")),
+                      (f"{n}.server.1.address", host), (f"{n}.server.1.port", port),
+                      (f"{n}.server.1.transport", "UDPOnly"), (f"{n}.server.1.expires", 300), (f"{n}.lineKeys", 1)]
+            return Polycom._params("From AthanBox: this phone's AthanBox lines", p)
+        return Polycom.master(["athanbox-common.cfg", f"{mac_}-athanbox.cfg"])
+
+
+BRANDS = {"yealink": Yealink, "polycom": Polycom}
 
 
 # ------------------------------------------------------------------ the downloads
@@ -616,7 +743,7 @@ class Provisioner:
             except Exception:   # never keep a phone from its lines over the clock
                 log.exception("Provisioning: couldn't work out the phones' clock")
                 clk = None
-            return 200, brand.common_file(clk).encode(), plain
+            return 200, brand.common_file(clk, name).encode(), plain
         m = brand.own.match(name)
         if not m:
             return 404, b"Not found", plain   # the other files phones ask for (contacts, -local.cfg, ...)
@@ -637,7 +764,7 @@ class Provisioner:
         lines = [(n, {**a, "username": login(site, a.get("username", ""))}, t) for n, a, t in lines]
         log.info("Provisioning: sent %s phone %s (%s) its AthanBox line%s: %s", brand.name, pretty(phone), ip,
                  "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
-        return 200, brand.phone_file(lines, host, sip_port).encode(), plain
+        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name).encode(), plain
 
 
 def _host_from(raw: str) -> str:
