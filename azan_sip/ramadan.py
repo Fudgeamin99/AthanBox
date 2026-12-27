@@ -18,7 +18,7 @@ DEFAULTS = {
     "start": "",                  # first day of Ramadan, YYYY-MM-DD (empty: the expected date)
     "days": 30,                   # 29 or 30
     # The last minutes of Suhoor: a warning beep this many minutes before Fajr, which is also the
-    # Sehri time on the display and timetable. ("suhoor_sound" was its sound up to Box 0.15.0.)
+    # Sehri time on the display and timetable. ("suhoor_sound" was its sound up to Box 0.17.0.)
     "suhoor_on": True, "suhoor_minutes": 10, "suhoor_warning_sound": "beep",
     "wakeup_on": False, "wakeup_minutes": 45, "wakeup_sound": "tone",
     "iftar_on": True, "iftar_sound": "",            # empty: the normal Maghrib azan
@@ -88,7 +88,7 @@ def settings(section: dict | None) -> dict:
     s = dict(DEFAULTS)
     if isinstance(section, dict):
         s.update({k: v for k, v in section.items() if k in DEFAULTS})
-        # Up to Box 0.15.0 the Suhoor alert was a chime ("suhoor_sound"). It's now a warning beep,
+        # Up to Box 0.17.0 the Suhoor alert was a chime ("suhoor_sound"). It's now a warning beep,
         # but a recording the masjid picked for it is kept.
         old = str(section.get("suhoor_sound") or "")
         if "suhoor_warning_sound" not in section and old.startswith("audio/"):

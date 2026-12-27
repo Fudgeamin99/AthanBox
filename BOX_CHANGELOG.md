@@ -6,13 +6,32 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.15.1 - Ramadan: Suhoor is now a last 10 minutes warning beep
+## 0.17.1 - Ramadan: Suhoor is now a last 10 minutes warning beep
 
 - **Last 10 minutes warning:** on the Ramadan page, **Suhoor ends** is now **Last 10 minutes warning**. The phones (and TV screens) **beep** 10 minutes before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. The beep is three short, clear beeps, new in AthanBox and picked to start with. The minutes can still be changed, and the title follows them (for example "Last 15 minutes warning"). The time still sets the Sehri time on the display and the printed timetable, as before.
 - **Beep sound:** **Beep** is also offered next to **Chime** for the other Ramadan sounds (Suhoor wake-up, Before Iftar, Taraweeh and Qiyam). **Test the Suhoor warning** under the list plays it.
 - **After updating:** a box that used the Chime for the Suhoor alert now beeps. A box that picked one of its own recordings for it keeps that recording. To go back to the chime, pick **Chime** and press Save.
 - **Debian:** update as usual in Settings → Updates. Nothing else changes.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
+## 0.17.0 - Polycom remote provisioning, Quran keys on the phones, and a shorter phone guide
+
+- **Polycom remote provisioning:** Phones › Remote provisioning now has a **Polycom** link next to the Yealink one, for Poly / Polycom desk phones (VVX, Edge E, SoundPoint IP and Trio on UC Software 4 or later). Paste it into the phone's **Settings → Provisioning Server → Server Address** (Server Type HTTP), or hand it out with DHCP option 66. The phone downloads its AthanBox lines, auto-answer for AthanBox's calls only (other calls still ring), the clock (AthanBox's time zone, daylight saving and an internet time server) and a daily check for changes. **Update now** works on Polycom too. The phone list shows Polycom phones with their model, such as VVX 411.
+- **Quran keys:** Yealink and Polycom desk phones get two speed-dial keys, **Makkah live** and **Quran**, which dial the Quran by phone extensions (700 and 701 unless changed on Your phones) on the AthanBox line. On Yealink they go on the line keys just after AthanBox's lines; on Polycom they show on the free line keys when AthanBox's line is line 1. Switch them off under **Link settings › Quran keys**. Cordless bases don't get them. The keys don't light up while the Quran is playing yet.
+- **Phone setup guide:** now covers just Yealink, Poly / Polycom and the phone systems (Grandstream UCM, FreePBX / Asterisk and 3CX). The Grandstream, Fanvil, Snom and Cisco phone entries go. A new entry, **Any other SIP device**, explains how to sign in any SIP phone as a user, or any phone system as a SIP trunk. First-time setup's multicast steps change the same way.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change: the provisioning port 8766 is already open.
+
+## 0.16.0 - A tidier menu, Open a screen, and tabs on Display and Settings
+
+- **Menu in groups:** the control panel's menu goes from 14 items in one list to four groups: **Azan** (Prayer times, Azan sound, Ramadan), **Phones** (Your phones, Remote provisioning), **Screens** (Display, TV app), and **Security** and **Settings** at the bottom. Settings is still the last item. Remote provisioning is now always in the menu, not only while a Phones page is open.
+- **Open a screen:** Prayer times screen, Makkah live, Crypto, Gold and Calendar are no longer menu items. They're behind one **Open a screen** button at the top right of every page, each with a line on what it shows. On AthanBox's own screen they open in place, as before; on a phone or PC they open in a new tab. The row of "Open with…" buttons on the Display page goes, as the button does the same.
+- **Display page in tabs:** **Look** (preview, theme, layout, what shows on the screen), **Makkah live**, **Cameras**, **Crypto, gold and calendar**, and **Kids mode**. The preview is on the Look, Makkah live and Kids mode tabs, and shows that view. Changes on several tabs are saved together with one Save changes.
+- **Settings page in tabs:** **General** (automatic azan, days with no azan, appearance), **Testing and calls**, **Network and sites**, **Password and updates** (just **Updates** in the desktop app), **Activity log** and **About**. The address remembers the tab, so `http://azan.local/#settings/updates` opens Updates straight away, and **Full log** on the Today page opens the Activity log tab.
+- **On a phone:** the menu no longer wraps into rows of buttons above every page. Five tabs along the bottom (Today, Azan, Phones, Screens, More) take you to each group, and the pages of the group are chips at the top. **More** has the screens to open, Security, Settings and, in Group mode, which site this is with the way back to All sites.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+- **Wyse screens and the Android app:** nothing changes, as they show the prayer-times screen, not the control panel.
 
 ## 0.15.0 - Calendar: the Western and Islamic calendars, and the holidays ahead
 

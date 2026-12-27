@@ -24,21 +24,50 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe U
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--brand)}
 .layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-nav{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav.side{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;font-weight:700;font-size:18px;letter-spacing:.2px}
 .logo svg{flex:none}
 .sitehead{margin:-8px 0 14px;padding:10px 12px;border-radius:10px;background:var(--panel-2)}
 .sitehead a{font-size:13px;text-decoration:none;font-weight:600}
 .sitehead .n{font-weight:700;margin-top:4px;line-height:1.3}
 .sitehead .g{font-size:13px;color:var(--muted)}
-nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--muted);font-weight:500}
-nav button:hover{background:var(--panel-2);color:var(--ink)}
-nav button.active{background:var(--brand);color:var(--brand-ink)}
-nav button svg{width:18px;height:18px;flex:none}
-nav .spacer{flex:1}
-.subnav{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px}
-.subnav button{padding:7px 12px 7px 40px;font-size:14px;border-radius:8px}
-nav .subnav button.active{background:var(--panel-2);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+nav.side button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--muted);font-weight:500}
+nav.side button:hover{background:var(--panel-2);color:var(--ink)}
+nav.side button.active{background:var(--brand);color:var(--brand-ink)}
+nav.side button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+nav.side button svg{width:18px;height:18px;flex:none}
+nav.side .spacer{flex:1;min-height:12px}
+.navgroup{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 12px 4px}
+.navfoot{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px;margin-bottom:10px}
+/* Next to the menu: the Open a screen button on every page, then the page */
+.content{min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:18px 34px 0;max-width:1080px;width:100%;position:relative;z-index:15}
+.mlogo{display:none;align-items:center;gap:9px;font-weight:700;font-size:17px;margin-right:auto}
+.mlogo svg{width:26px;height:26px}
+.scrwrap{position:relative}
+#scrbtn svg{width:17px;height:17px}
+#scrbtn .chev{width:15px;height:15px;margin-left:-2px;transition:transform .15s}
+#scrbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.scrmenu{position:absolute;right:0;top:calc(100% + 6px);width:330px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:2px}
+.scrmenu button{all:unset;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px}
+.scrmenu button:hover,.scrmenu button:focus-visible{background:var(--panel-2)}
+.scrmenu button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.scrmenu svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--brand)}
+.scrmenu b{display:block;font-weight:600}
+.scrmenu small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+/* Tabs inside a page (Display, Settings) */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 20px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{all:unset;cursor:pointer;padding:10px 14px;color:var(--muted);font-weight:500;border-bottom:3px solid transparent;white-space:nowrap;border-radius:8px 8px 0 0}
+.tabs button:hover{color:var(--ink);background:var(--panel-2)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+/* On a phone: a tab bar at the bottom, and the pages of the group as chips at the top */
+.tabbar,.grouppills{display:none}
+.morelist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.morelist button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:600;min-height:24px}
+.morelist button svg{width:20px;height:20px;flex:none;color:var(--brand)}
+.morelist button:focus-visible{outline:2px solid var(--brand)}
 .crumb{font-size:13px;color:var(--muted);margin-bottom:2px}
 .chip{all:unset;cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:13.5px;color:var(--muted);white-space:nowrap}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
@@ -70,7 +99,7 @@ nav .subnav button.active{background:var(--panel-2);color:var(--ink);font-weight
 @media (max-width:900px){ .provsplit{grid-template-columns:1fr} #provdetail{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px} .provline{grid-template-columns:1fr 1.6fr} .provline.head{display:none} }
 .status-mini{padding:12px;border-radius:10px;background:var(--panel-2);font-size:13px;color:var(--muted)}
 .status-mini b{color:var(--ink);display:block;font-size:14px}
-main{padding:28px 34px 110px;max-width:1080px;width:100%}
+main{padding:12px 34px 110px;max-width:1080px;width:100%}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.2px}
 h2{font-size:17px;margin:0 0 12px}
 .sub{color:var(--muted);margin:0 0 22px}
@@ -257,44 +286,72 @@ ol.steps b{font-weight:700}
 ol.steps .muted{font-size:13px}
 @media (max-width:900px){ .parts{grid-template-columns:1fr} .seg{flex-wrap:wrap} }
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr} nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}
-  nav .spacer,.status-mini{display:none} .logo{padding:6px 10px}
-  .subnav{flex-direction:row;flex-basis:100%;flex-wrap:wrap} .subnav button{padding:7px 12px}
-  main{padding:20px 16px 110px} .prayers{grid-template-columns:repeat(3,1fr)} .grid2,.grid3,.choice{grid-template-columns:1fr}
+  .layout{grid-template-columns:1fr} nav.side{display:none}
+  .topbar{padding:14px 16px 0} .mlogo{display:flex}
+  .grouppills{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none} .grouppills[hidden]{display:none}
+  .grouppills .chip{padding:8px 14px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:18;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:44px;font-size:11.5px;font-weight:600;color:var(--muted);border-radius:10px}
+  .tabbar button svg{width:22px;height:22px}
+  .tabbar button.active{color:var(--brand)}
+  .tabbar button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .savebar{bottom:calc(74px + env(safe-area-inset-bottom))}
+  main{padding:18px 16px 170px} .prayers{grid-template-columns:repeat(3,1fr)} .grid2,.grid3,.choice{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
 <div class="layout" id="layout">
-  <nav>
+  <nav class="side" aria-label="Main">
     <div class="logo">
       <svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="var(--brand)"/><path d="M19 8a8 8 0 1 0 5 14 9 9 0 1 1-5-14z" fill="#f4e3b5"/></svg>
       AthanBox
     </div>
     <div class="sitehead" id="sitehead" hidden></div>
     <button data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
+    <div class="navgroup">Azan</div>
     <button data-page="times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prayer times</button>
     <button data-page="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Azan sound</button>
-    <button data-page="phones" id="phonesbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M12 18h.01"/></svg>Phones</button>
-    <div class="subnav" id="phonesub" hidden>
-      <button data-page="phones">Your phones</button>
-      <button data-page="provisioning">Remote provisioning</button>
-    </div>
     <button data-page="ramadan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Ramadan</button>
+    <div class="navgroup">Phones</div>
+    <button data-page="phones" id="phonesbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M12 18h.01"/></svg><span class="phoneslabel">Phones</span></button>
+    <button data-page="provisioning" id="provbtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.3 12.6 3.5 3.5 0 0 0 6.5 19z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg>Remote provisioning</button>
+    <div class="navgroup">Screens</div>
     <button data-page="display" title="Theme and layout of the prayer-times screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>Display</button>
     <button data-page="tv" title="Show the prayer times on a TV and play the azan through it, from an iPad, an Android device or a smart TV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M7 21h10M9.5 9.5v5l4-2.5z"/></svg>TV app</button>
-    <button id="tvbtn" hidden onclick="openScreen('display')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Prayer times screen</button>
-    <button onclick="openScreen('display?live=1')" title="Makkah live with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg>Makkah live</button>
-    <button onclick="openScreen('display?crypto=1')" title="Live crypto prices with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Crypto</button>
-    <button onclick="openScreen('display?gold=1')" title="Gold prices with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg>Gold</button>
-    <button onclick="openScreen('display?calendar=1')" title="The Islamic calendar and the holidays ahead, with the prayer times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M15.5 13.5a3 3 0 1 0 0 5 3.6 3.6 0 0 1 0-5z"/></svg>Calendar</button>
-    <button data-page="security" id="secbtn" hidden title="Fail2ban, whitelist and blacklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
-    <!-- Settings is always the last item in the menu: add new pages above it -->
-    <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     <div class="spacer"></div>
+    <div class="navfoot">
+      <button data-page="security" id="secbtn" hidden title="Fail2ban, whitelist and blacklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
+      <!-- Settings is always the last item in the menu: add new pages above it -->
+      <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+    </div>
     <div class="status-mini" id="mini">Connecting…</div>
   </nav>
-  <main id="main"></main>
+  <div class="content">
+    <div class="topbar">
+      <div class="mlogo"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="var(--brand)"/><path d="M19 8a8 8 0 1 0 5 14 9 9 0 1 1-5-14z" fill="#f4e3b5"/></svg>
+      AthanBox</div>
+      <div class="scrwrap">
+        <button class="btn primary" id="scrbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="scrmenu" onclick="toggleScreens()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Open a screen<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="scrmenu" id="scrmenu" role="menu" aria-label="Open a screen" hidden>
+        <button role="menuitem" onclick="pickScreen('display')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span><b>Prayer times</b><small>The prayer-times screen</small></span></button>
+        <button role="menuitem" onclick="pickScreen('display?live=1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><span><b>Makkah live</b><small>Live from Masjid al-Haram, with the prayer times</small></span></button>
+        <button role="menuitem" onclick="pickScreen('display?crypto=1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span><b>Crypto</b><small>Live crypto prices, with the prayer times</small></span></button>
+        <button role="menuitem" onclick="pickScreen('display?gold=1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h8l-1.5-5h-5z"/><path d="M13 20h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg><span><b>Gold</b><small>Gold prices, with the prayer times</small></span></button>
+        <button role="menuitem" onclick="pickScreen('display?calendar=1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M15.5 13.5a3 3 0 1 0 0 5 3.6 3.6 0 0 1 0-5z"/></svg><span><b>Calendar</b><small>The Islamic calendar and the holidays ahead</small></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="grouppills" id="grouppills" hidden></div>
+    <main id="main"></main>
+  </div>
+  <nav class="tabbar" aria-label="Main">
+    <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></button>
+    <button data-tab="azan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Azan</span></button>
+    <button data-tab="phones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M12 18h.01"/></svg><span>Phones</span></button>
+    <button data-tab="screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span>Screens</span></button>
+    <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>More</span></button>
+  </nav>
 </div>
 <div id="savebar" class="savebar" hidden>
   <span>You have unsaved changes</span>
@@ -386,7 +443,7 @@ async function loadSession(){
     }
   }
   if(SESSION.box && !SESSION.logged_in) await unlock();
-  if(SESSION.box){ $("#tvbtn").hidden = false; $("#secbtn").hidden = !!subSite(); }
+  if(SESSION.box){ $("#provbtn").hidden = false; $("#secbtn").hidden = !!subSite(); document.querySelectorAll(".phoneslabel").forEach(e => e.textContent = "Your phones"); }
   siteHead();
   if(SESSION.box && SESSION.local) kioskReturn();
 }
@@ -487,7 +544,11 @@ applyPanelLook(PANEL_LOOK);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyPanelLook(PANEL_LOOK));
 
 // ---------------------------------------------------------------- state
-let provTick = 0, S = null, stateAt = 0, CFG = null, SAVED = "", META = null, page = location.hash.slice(1) || "overview";
+// Pages with tabs remember the open tab, in the address too (#settings/log)
+const TABS = {display:"look", settings:"general"};
+function parseHash(h){ const [p, t] = String(h || "").split("/"); if(t && p in TABS) TABS[p] = t; return p || "overview"; }
+function pageHash(p){ return p in TABS ? `${p}/${TABS[p]}` : p; }
+let provTick = 0, S = null, stateAt = 0, CFG = null, SAVED = "", META = null, page = parseHash(location.hash.slice(1));
 let editing = null, previewTimer = null, previewData = null, logSeen = 0, offline = false, restartingUI = false;
 
 async function loadConfig(){
@@ -577,15 +638,71 @@ function opt(v, label, cur){ return `<option value="${esc(v)}" ${String(cur??"")
 function sw(path, checked, extra=""){ return `<label class="switch"><input type="checkbox" data-path="${path}" data-kind="bool" ${checked?"checked":""} ${extra}><span></span></label>`; }
 
 // ---------------------------------------------------------------- pages
-document.querySelectorAll("nav button[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
-function go(p){ if(p!=="provisioning"){ PV.sel=""; PV.draft=null; PV.modal=false; } page=p; location.hash=p; editing=null; if(p==="security") SEC=null; render(); window.scrollTo(0,0); if(p==="times") schedulePreview(0); }
+document.querySelectorAll("nav.side button[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+// The menu's groups. On a phone each group is a tab at the bottom, with its pages as chips at the top.
+const GROUPS = {today:["overview"], azan:["times","audio","ramadan"], phones:["phones","provisioning"], screens:["display","tv"], more:["more","security","settings"]};
+const PNAME = {times:"Prayer times", audio:"Azan sound", ramadan:"Ramadan", phones:"Your phones", provisioning:"Remote provisioning", display:"Display", tv:"TV app"};
+const LASTIN = {};   // the page last open in each group, for its tab
+function groupOf(p){ return Object.keys(GROUPS).find(g => GROUPS[g].includes(p)) || "today"; }
+document.querySelectorAll(".tabbar button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab==="more" ? "more" : LASTIN[b.dataset.tab] || GROUPS[b.dataset.tab][0]));
+function go(p, tab){
+  if(p!=="provisioning"){ PV.sel=""; PV.draft=null; PV.modal=false; }
+  if(tab && p in TABS) TABS[p]=tab;
+  page=p; location.hash=pageHash(p); editing=null; if(p==="security") SEC=null; closeScreens(); render(); window.scrollTo(0,0); if(p==="times") schedulePreview(0);
+}
 function render(){
-  document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active", b.dataset.page===page));
-  const inPhones = page==="phones"||page==="provisioning";
-  $("#phonesbtn").classList.toggle("active", inPhones); $("#phonesbtn").setAttribute("aria-expanded", String(inPhones && SESSION.box));
-  $("#phonesub").hidden = !(inPhones && SESSION.box);
+  document.querySelectorAll("nav.side button[data-page]").forEach(b=>b.classList.toggle("active", b.dataset.page===page));
+  const g = groupOf(page); LASTIN[g] = page;
+  document.querySelectorAll(".tabbar button[data-tab]").forEach(b=>{ const on = b.dataset.tab===g; b.classList.toggle("active", on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  const pills = (g==="azan"||g==="screens"||(g==="phones"&&SESSION.box)) ? GROUPS[g] : [], gp = $("#grouppills");
+  gp.hidden = !pills.length;
+  gp.innerHTML = pills.map(p=>`<button class="chip${p===page?" on":""}" ${p===page?'aria-current="page"':""} onclick="go('${p}')">${PNAME[p]}</button>`).join("");
+  if(page==="more"){ pageMore(); return; }
   if(!CFG){ $("#main").innerHTML = offline ? stoppedHTML() : '<p class="muted">Loading…</p>'; return; }
   ({overview:pageOverview, times:pageTimes, audio:pageAudio, phones:pagePhones, provisioning:pageProvisioning, display:pageDisplay, tv:pageTV, ramadan:pageRamadan, security:pageSecurity, settings:pageSettings}[page]||pageOverview)();
+  const sel = document.querySelector(".tabs [aria-selected=true]");
+  if(sel){ const tl = sel.parentElement; tl.scrollLeft = sel.offsetLeft - (tl.clientWidth - sel.offsetWidth) / 2; }
+}
+// Tabs inside a page: tabsHTML draws them, tabOf gives the open one (the first if it isn't there)
+function tabOf(p, list){ if(!list.some(([id]) => id === TABS[p])) TABS[p] = list[0][0]; return TABS[p]; }
+function tabsHTML(p, list, label){
+  return `<div class="tabs" role="tablist" aria-label="${esc(label)}" onkeydown="tabKey(event,'${p}')">${list.map(([id, name]) => { const on = TABS[p] === id;
+    return `<button role="tab" id="tab-${p}-${id}" data-tab="${id}" aria-selected="${on}" tabindex="${on ? 0 : -1}" onclick="setTab('${p}','${id}')">${esc(name)}</button>`; }).join("")}</div>`;
+}
+function setTab(p, id){
+  if(TABS[p] === id) return;
+  const inTabs = !!(document.activeElement && document.activeElement.closest(".tabs"));
+  TABS[p] = id; editing = null; history.replaceState(null, "", "#" + pageHash(p)); render();
+  if(inTabs){ const f = $(`#tab-${p}-${id}`); if(f) f.focus(); }   // keep the keyboard on the tabs
+}
+function tabKey(e, p){
+  const b = [...e.currentTarget.querySelectorAll("[role=tab]")], i = b.findIndex(x => x.dataset.tab === TABS[p]);
+  const j = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: b.length - 1}[e.key];
+  if(j === undefined) return;
+  e.preventDefault(); const n = b[(j + b.length) % b.length]; setTab(p, n.dataset.tab);
+}
+// Open a screen: the prayer-times screen, on its own or with Makkah live, crypto, gold or the calendar
+function toggleScreens(){ const m = $("#scrmenu"); if(m.hidden){ m.hidden = false; $("#scrbtn").setAttribute("aria-expanded","true"); const f = m.querySelector("button"); if(f) f.focus(); } else closeScreens(); }
+function closeScreens(focus){ const m = $("#scrmenu"); if(!m || m.hidden) return; m.hidden = true; $("#scrbtn").setAttribute("aria-expanded","false"); if(focus) $("#scrbtn").focus(); }
+function pickScreen(path){ closeScreens(); openScreen(path); }
+document.addEventListener("click", e => { if(!e.target.closest(".scrwrap")) closeScreens(); });
+$("#scrmenu").addEventListener("keydown", e => {
+  const b = [...$("#scrmenu").querySelectorAll("button")], i = b.indexOf(document.activeElement);
+  if(e.key === "Escape"){ e.preventDefault(); closeScreens(true); }
+  else if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); b[(i + (e.key === "ArrowDown" ? 1 : -1) + b.length) % b.length].focus(); }
+  else if(e.key === "Tab") closeScreens();
+});
+// More (on a phone): the screens, Security and Settings, and which site this is
+function pageMore(){
+  const s = SESSION.site, items = [...$("#scrmenu").querySelectorAll("button")];
+  const navBtn = id => { const b = document.querySelector(`nav.side button[data-page="${id}"]`); return b && !b.hidden ? b : null; };
+  const pages = ["security","settings"].map(navBtn).filter(Boolean);
+  $("#main").innerHTML = `<h1>More</h1>
+  ${s ? `<div class="card" style="padding:14px 16px"><a href="/sites" style="font-weight:600;text-decoration:none">&larr; All sites</a><div style="font-weight:700;margin-top:4px">${esc(s.name)}</div><div class="muted" style="font-size:13px">${esc(s.group || "Not in a group")} &middot; code ${esc(s.code)}</div></div>` : ""}
+  <h2 style="margin-top:6px">Open a screen</h2>
+  <div class="morelist" style="margin-bottom:22px">${items.map((b, i) => `<button onclick="pickScreen('${esc(b.getAttribute("onclick").match(/'([^']+)'/)[1])}')">${b.querySelector("svg").outerHTML}${esc(b.querySelector("b").textContent)}</button>`).join("")}</div>
+  <div class="morelist">${pages.map(b => `<button onclick="go('${b.dataset.page}')">${b.querySelector("svg").outerHTML}${esc(b.textContent.trim())}</button>`).join("")}</div>
+  <div class="status-mini" style="margin-top:22px">${$("#mini").innerHTML}</div>`;
 }
 function stoppedHTML(){ return `<div class="stopped card"><h1>AthanBox is not running</h1><p class="sub">The azan will not play until it is started again.</p><p>Double-click <b>Azan SIP</b> in the azan-sip folder to start it. This page will reconnect by itself.</p></div>`; }
 
@@ -599,7 +716,7 @@ function pageOverview(){
       <button class="btn danger" onclick="stopAudio()">${ICON.stop} Stop</button></div></div>
     <div class="card"><h2>Recent activity</h2><div id="history"></div></div>
   </div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Log</h2><button class="btn small" onclick="go('settings')">Full log</button></div><div class="log" id="ovlog" style="margin-top:12px;max-height:180px"></div></div>`;
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Log</h2><button class="btn small" onclick="go('settings','log')">Full log</button></div><div class="log" id="ovlog" style="margin-top:12px;max-height:180px"></div></div>`;
   renderOverviewLive();
 }
 function renderOverviewLive(){
@@ -829,7 +946,7 @@ async function delAudio(f){ if(!confirm(`Remove ${f}?`)) return; await act(async
 
 // ---- Phones
 const KINDS = {
-  multicast:{t:"Multicast paging", d:"Recommended. Yealink, Grandstream, Fanvil, Snom, Cisco MPP. No phone system changes - each phone listens on one address.", i:ICON.broadcast},
+  multicast:{t:"Multicast paging", d:"Recommended for Yealink, and any phone that listens to multicast paging. No phone system changes - each phone listens on one address.", i:ICON.broadcast},
   pbx:{t:"Phone system page group", d:"Grandstream UCM, FreePBX, 3CX and others. AthanBox signs in as an extension and calls your paging group.", i:ICON.server},
   direct:{t:"Call each phone directly", d:"For Poly/Polycom or when multicast isn't possible. Phones must allow direct IP calls and auto-answer.", i:ICON.phone},
   rtp:{t:"IP speaker (RTP)", d:"Paging speakers that listen for audio on a fixed IP address and port.", i:ICON.speaker},
@@ -983,7 +1100,7 @@ function provStatus(r){
   if(r.state==="never") return `<span class="pill">Never fetched</span>`;
   return `<span class="pill ${r.state==="on"?"ok":""}"><span class="dot"></span>${r.state==="on"?"Signed in":"Not signed in"} · ${provAgo(r.fetched)}</span>`;
 }
-const provModel = r=>r.model?`Yealink ${esc(r.model)}`:r.cordless?"Yealink cordless base":"";
+const provModel = r=>{ const b=r.brand||(r.cordless?"Yealink":""); return r.model?`${esc(b)} ${esc(r.model)}`.trim():r.cordless?"Yealink cordless base":esc(b); };
 const provExts = r=>r.lines.length?r.lines.map(l=>`<span class="extchip">${r.cordless&&l.handset?"H"+esc(l.handset):"L"+esc(l.line)} · ${esc(l.username)}${l.name?" "+esc(l.name):""}</span>`).join(""):`<span style="color:var(--warn);font-size:13px">No number yet</span>`;
 function pageProvisioning(){
   if(!SESSION.box){ page="phones"; return pagePhones(); }
@@ -997,7 +1114,7 @@ function provFill(){
   if(P.error && P.enabled===undefined){ el.innerHTML=`<h1>Remote provisioning</h1><div class="banner bad">${ICON.warn}<div>${esc(P.error)}</div></div>`; return; }
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:18px">
       <div style="flex:1;min-width:260px"><h1>Remote provisioning ${P.enabled?(P.running?'<span class="pill ok">On</span>':'<span class="pill bad">Not running</span>'):'<span class="pill">Off</span>'}</h1>
-      <p class="sub" style="margin:0">Desk phones download their AthanBox line, with auto-answer on, and the right time from one link, so nobody types SIP details on the phone. Yealink desk phones and cordless bases.</p></div>
+      <p class="sub" style="margin:0">Desk phones download their AthanBox line, with auto-answer on, and the right time from one link, so nobody types SIP details on the phone. Yealink desk phones and cordless bases, and Poly / Polycom desk phones.</p></div>
       <label class="row" style="gap:10px;font-size:14px;color:var(--muted)">Provisioning <span class="switch"><input type="checkbox" ${P.enabled?"checked":""} onchange="provSet({enabled:this.checked})" aria-label="Remote provisioning"><span></span></span></label></div>
     ${P.error?`<div class="banner bad">${ICON.warn}<div>${esc(P.error)}</div></div>`:""}
     ${P.enabled?provLinkHTML(P)+`<div class="card" id="provphones"></div>`+provHowHTML(P)
@@ -1006,8 +1123,9 @@ function provFill(){
   provList();
 }
 function provLinkHTML(P){
+  const where = {Yealink:"Settings → Auto Provision → Server URL", Polycom:"Settings → Provisioning Server → Server Address (Server Type HTTP)"};
   return `<div class="card" style="padding:14px 18px">${(P.links||[]).map(l=>`<div class="row" style="gap:14px;padding:4px 0">
-      <div style="flex:1;min-width:240px"><div class="lbl">${esc(l.label)} · paste into the phone's Settings → Auto Provision → Server URL</div>
+      <div style="flex:1;min-width:240px"><div class="lbl"><b>${esc(l.brand||"Yealink")}</b> · ${esc(l.label)} · paste into the phone's ${esc(where[l.brand]||where.Yealink)}</div>
       <div class="mono" style="font-size:13.5px;word-break:break-all;margin-top:2px">${esc(l.url)}</div></div>
       <button class="btn small" onclick="provCopy('${esc(l.url)}')">Copy</button></div>`).join("")}
     <div class="row" style="margin-top:8px"><button class="btn small" aria-expanded="${PV.linkset}" onclick="PV.linkset=!PV.linkset;provFill()">${ICON.gear||""} Link settings</button>
@@ -1018,14 +1136,15 @@ function provLinkHTML(P){
       <div class="field"><label for="prov-host">Public address</label><input type="text" id="prov-host" value="${esc(P.host||"")}" placeholder="azan.example.com or 203.0.113.7" spellcheck="false" onchange="provSet({host:this.value})"><div class="hint">The address phones outside this network use to reach AthanBox: your router's public IP or a dynamic DNS name. Leave it empty if every phone is on this network.</div></div>
       <div class="field"><label for="prov-port">Provisioning port</label><input type="number" min="1024" max="65535" id="prov-port" value="${esc(P.port||8766)}" onchange="provSet({port:+this.value})"><div class="hint">Only the provisioning links answer on this port, not the control panel. Every site uses it.</div></div>`}
       <div class="field"><label for="prov-allow">Allowed addresses (optional)</label><input type="text" id="prov-allow" value="${esc((P.allow||[]).join(", "))}" placeholder="Anyone with the link" spellcheck="false" onchange="provSet({allow:this.value})"><div class="hint">Only these addresses or ranges may download, such as the remote office's public IP. Separate them with commas.</div></div></div>
+      <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.keys!==false?"checked":""} onchange="provSet({keys:this.checked})" aria-label="Quran keys"><span></span></span><span style="flex:1;min-width:0"><b>Quran keys</b> <span class="muted">· desk phones get speed-dial keys for Quran by phone (Makkah live and the Quran playlist, on the extensions set on Your phones), on the line keys just after AthanBox's lines. Switch off if those keys are used for something else.</span></span></label>
       <div class="row"><button class="btn small danger" onclick="provNewLink()">New link</button><span class="muted" style="font-size:13px">Makes a new link. Phones with the old one stop getting their settings until they have the new one.</span></div>`:""}</div>`;
 }
 function provHowHTML(P){
   return `<div class="card"><details style="border:0;padding:0;margin:0"><summary style="margin:0">How to connect a phone</summary><p style="margin:10px 0 0">
       <b>1. Add the phone:</b> press <b>+ Add MAC address</b>, or <b>Assign numbers</b> on a phone that already asked, and choose an extension for each line (or each handset on a cordless base). Leave line 1 as <b>Not AthanBox</b> if it's your phone system's.<br>
-      <b>2. The phone:</b> on its web page go to <b>Settings → Auto Provision</b>, paste the link into <b>Server URL</b>, leave the user name and password empty, and press <b>Confirm</b> then <b>Auto Provision Now</b>. On a network with your own DHCP server, DHCP option 66 can hand out the link instead.<br>
+      <b>2. The phone:</b> <b>Yealink:</b> on its web page go to <b>Settings → Auto Provision</b>, paste the Yealink link into <b>Server URL</b>, leave the user name and password empty, and press <b>Confirm</b> then <b>Auto Provision Now</b>. <b>Poly / Polycom:</b> on its web page go to <b>Settings → Provisioning Server</b>, set <b>Server Type</b> to HTTP, paste the Polycom link into <b>Server Address</b>, leave the user name and password empty, and press <b>Save</b>: the phone restarts and downloads its settings. On a network with your own DHCP server, DHCP option 66 can hand out the link instead.<br>
       <b>3. Phones outside this network:</b> on AthanBox's router, forward <b>TCP port ${esc(P.port||8766)}</b> (provisioning) and <b>UDP port ${esc(sipPort())}</b> (SIP) to <span class="mono">${esc(P.ip||"AthanBox")}</span>, fill in the <b>Public address</b> under <b>Link settings</b>, and give the phone the <b>From anywhere</b> link. The control panel stays private: only the links answer on port ${esc(P.port||8766)}.<br>
-      <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
+      <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), <b>Quran keys</b> on desk phones (on Polycom only when AthanBox's line is line 1, as Polycom speed dials use the first line), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
 }
 // The list (or, with a phone open, the list beside that phone). Redrawn alone while typing in the search box.
 function provList(){
@@ -1276,11 +1395,9 @@ function guideHTML(){
   const mc = CFG.targets.find(t=>t.type==="multicast"); const addr = mc ? mc.address : "224.5.6.20:10008"; const [ip,port]=addr.split(":");
   return `<div class="card"><h2>Phone setup guide</h2><p class="muted" style="margin-top:-6px">Settings to make on the phones. Open each phone's web page by typing its IP address into a browser.</p>
   <details open><summary>Yealink (multicast)</summary><p>Features → General Information → <b>Multicast Listening</b>: set Listening Address to <span class="kbd">${esc(addr)}</span>, Label "Azan", and choose a priority. Turn <b>Paging Barge</b> off so the azan doesn't interrupt calls (or on if it should).<br><span class="muted">Provisioning:</span> <span class="kbd">multicast.listen_address.1.ip_address = ${esc(addr)}</span></p></details>
-  <details><summary>Grandstream (multicast)</summary><p>Settings → Call Features (or Multicast Paging) → <b>Multicast Listening</b>: add <span class="kbd">${esc(addr)}</span> with label "Azan". Set <b>Paging Barge</b> as you prefer.</p></details>
-  <details><summary>Fanvil (multicast)</summary><p>Line → <b>Multicast / Paging</b>: enable, set priority, add <span class="kbd">${esc(ip)}</span> port <span class="kbd">${esc(port)}</span> name "Azan".</p></details>
-  <details><summary>Snom (multicast)</summary><p>Advanced → Audio → <b>Multicast Addresses</b>: <span class="kbd">${esc(addr)}</span>.</p></details>
-  <details><summary>Cisco MPP / SPA (multicast)</summary><p>Voice → Phone → <b>Multiple Paging Group Parameters</b> → Group 1 Paging Script: <span class="kbd">pggrp=${esc(addr)};name=Azan;num=800;listen=yes;</span></p></details>
-  <details><summary>Poly / Polycom (direct calls)</summary><p>Poly's group paging isn't standard RTP multicast, so use <b>Call each phone directly</b>. On the phones set <span class="kbd">voIpProt.SIP.alertInfo.1.value = alert-autoanswer</span> and <span class="kbd">voIpProt.SIP.alertInfo.1.class = autoAnswer</span>, and allow calls to the IP address.</p></details>
+  <details><summary>Poly / Polycom (direct calls)</summary><p>Poly's group paging isn't standard RTP multicast, so use <b>Call each phone directly</b>, or let the phones sign in to AthanBox (below).<br>
+    <b>Easiest:</b> on <b>Phones › Remote provisioning</b>, add the phone's MAC address and give it the <b>Polycom</b> link (on the phone's web page: Settings → Provisioning Server, Server Type <b>HTTP</b>, Server Address = the link). It gets its AthanBox line, auto-answer, the right time and the Quran keys by itself.<br>
+    <b>By hand:</b> set <span class="kbd">voIpProt.SIP.alertInfo.1.value = http://www.notused.com</span> and <span class="kbd">voIpProt.SIP.alertInfo.1.class = autoAnswer</span>, so AthanBox's calls are answered by themselves and other calls still ring.</p></details>
   <details><summary>Yealink cordless (W52P, W56P, W60B, W70B DECT)</summary><p>The cordless handsets (W52H, W56H, W59R, W73H and others) pick up the azan by themselves only when both of these are true:<br>
     1. <b>Auto Intercom is on, on every handset.</b> On each handset: Menu → Settings → Telephony → <b>Auto Intercom</b> → <b>On (Beep Off)</b> (or On (Beep On) for a short beep first). It is set on each handset on its own.<br>
     2. <b>The line the azan comes in on rings only that one handset.</b> When a line rings several handsets, the base rings them all and none picks up by itself. So give each handset its own line: add one account per handset under <b>Desk phones sign in to AthanBox</b>, register each on the base's web page under Account → Register (Account 1, 2, 3...), and set each account's <b>Incoming Lines</b> to just its handset (on the handset: Menu → Settings → Telephony → Incoming Lines, base PIN 0000 by default).<br>
@@ -1295,16 +1412,19 @@ function guideHTML(){
   <details><summary>Desk phones signing in to AthanBox (auto-answer)</summary><p>Add the phone under <b>Desk phones sign in to AthanBox</b>. On the phone's web page, add a line (account) with: <b>Server / Registrar</b> = AthanBox's IP address, <b>Port</b> = the SIP port (5060), <b>Username</b>, <b>Authentication name</b> and <b>Register name</b> = the extension, <b>Password</b> = its password, <b>Transport</b> = UDP. It can be a second line next to the phone system's.<br>
     <b>Yealink:</b> Account → Register → Account 2. Then Features → Intercom → <b>Intercom Allow</b> = On and <b>Intercom Mute</b> = Off (or Account → Advanced → <b>Auto Answer</b> = On for that account).<br>
     <b>Yealink cordless (DECT):</b> one account per handset, and Auto Intercom on each handset. See <b>Yealink cordless</b> above.<br>
-    <b>Grandstream:</b> Account 2 → General Settings. Then Account 2 → Call Settings → <b>Allow Auto Answer by Call-Info/Alert-Info</b> = Yes.<br>
-    <b>Fanvil / Snom:</b> add the line, and turn on auto-answer (intercom) for it, with the microphone muted.<br>
-    <b>Poly / Polycom:</b> add the line, then set <span class="kbd">voIpProt.SIP.alertInfo.1.value = alert-autoanswer</span> and <span class="kbd">voIpProt.SIP.alertInfo.1.class = autoAnswer</span>.<br>
+    <b>Poly / Polycom:</b> Settings → Lines → Line 2 (or the line that's free), then set <span class="kbd">voIpProt.SIP.alertInfo.1.value = http://www.notused.com</span> and <span class="kbd">voIpProt.SIP.alertInfo.1.class = autoAnswer</span>.<br>
+    <b>Other SIP phones:</b> see <b>Any other SIP device</b> below.<br>
     <span class="muted">The phone shows the line as registered, and the phone shows "Signed in" here. Press <b>Test</b> next to the entry: the phones should pick up by themselves and play the chime.</span><br>
-    <b>Or let the phone set itself up:</b> add its MAC address on <b>Phones › Remote provisioning</b> and choose its extensions there. Yealink phones then get the line and auto-answer from the link, on this network or from anywhere.</p></details>
+    <b>Or let the phone set itself up:</b> add its MAC address on <b>Phones › Remote provisioning</b> and choose its extensions there. Yealink and Polycom phones then get the line, auto-answer, the right time and the Quran keys from the link, on this network or from anywhere.</p></details>
   <details><summary>Grandstream UCM as a SIP trunk to AthanBox</summary><p>1. <b>Extension/Trunk → VoIP Trunks → Add SIP Trunk</b>: Type <b>Register SIP Trunk</b>, Provider name "AthanBox", Host name = AthanBox's IP address and port (e.g. <span class="kbd">192.168.1.20:5060</span>), Username and Password = the SIP trunk account here.<br>
     2. <b>Extension/Trunk → Inbound Routes</b>: add a route for that trunk with the pattern = the account's <b>Number to call</b> (e.g. <span class="kbd">7000</span>), destination = your Paging/Intercom group.<br>
     3. The trunk shows as registered on the UCM and "Signed in" here. No extension is needed for AthanBox.</p></details>
   <details><summary>FreePBX / Asterisk as a SIP trunk to AthanBox</summary><p>Connectivity → Trunks → <b>Add SIP (chan_pjsip) Trunk</b>: SIP Server = AthanBox's IP address, port 5060, Username/Secret = the account here, Authentication <b>Outbound</b>, Registration <b>Send</b>. Then Connectivity → <b>Inbound Routes</b>: DID = the account's Number to call (e.g. 7000) → Paging and Intercom group.</p></details>
   <details><summary>3CX as a SIP trunk to AthanBox</summary><p>SIP Trunks → Add → <b>Generic SIP Trunk</b>, registrar = AthanBox's IP address and port, authentication with the account's username and password. Add an inbound rule for the account's Number to call → the paging group.</p></details>
+  <details><summary>Any other SIP device (a user or a SIP trunk)</summary><p>AthanBox is a small SIP server, so any SIP phone, adapter or phone system can sign in to it, in one of two ways:<br>
+    <b>As a user (one phone or device):</b> add an account under <b>Desk phones sign in to AthanBox</b>. On the device, add a SIP line or account with: <b>Server / Registrar / Domain</b> = AthanBox's IP address, <b>Port</b> = ${esc(sipPort())}, <b>Username</b>, <b>Authentication ID</b> and <b>Register name</b> = the extension, <b>Password</b> = its password, <b>Transport</b> = UDP, <b>Register</b> = on. Then turn on auto-answer for that line (often called Auto Answer, Intercom or "Allow Auto Answer by Call-Info/Alert-Info"), with the microphone muted if it can be.<br>
+    <b>As a SIP trunk (a phone system):</b> add an account under <b>Register to AthanBox (SIP trunk)</b> with a <b>Number to call</b>, such as 7000. On the phone system, add a <b>register</b> (registration-based) SIP trunk with: <b>Host / Registrar</b> = AthanBox's IP address and port ${esc(sipPort())}, <b>Username</b> and <b>Password</b> = that account, <b>Transport</b> = UDP. Then add an <b>inbound route</b> for the Number to call that goes to your paging group.<br>
+    <span class="muted">Either way, the account shows "Signed in" here once it registers. Press <b>Test</b> next to it: the phones should pick up and play the chime. Yealink and Polycom phones can skip this and set themselves up from <b>Phones › Remote provisioning</b>.</span></p></details>
   </div>`;
 }
 
@@ -1326,7 +1446,7 @@ function tvListHTML(){
         <button class="btn small" ${ready ? "" : "disabled"} onclick="testTV('azan')">${ICON.play} Test the azan</button></div></div>
     ${rows}
     ${list.length ? `<p class="muted" style="margin:10px 0 0;font-size:13px">The tests play on the TV screens only. The azan plays on the screens and the phones together.
-      ${kidsOn ? "Switch on <b>Kids</b> for the screens in a child's room." : `For a child's room, switch on Kids mode on the <a href="#display" onclick="go('display');return false">Display</a> page.`}</p>` : ""}`;
+      ${kidsOn ? "Switch on <b>Kids</b> for the screens in a child's room." : `For a child's room, switch on Kids mode on the <a href="#display/kids" onclick="go('display','kids');return false">Display</a> page.`}</p>` : ""}`;
 }
 // Screen updates: the apps on the TV screens (AthanBox Client on a Wyse or laptop, the Android app),
 // updated from here. Each screen updates itself the next time it asks AthanBox what's playing.
@@ -1561,7 +1681,7 @@ const RDEF = {mode:"auto", start:"", days:30, suhoor_on:true, suhoor_minutes:10,
   eid_prayer1:"", eid_prayer2:"", takbeer_on:true, takbeer_minutes:30, takbeer_sound:""};
 function rset(){
   const R = Object.assign({}, RDEF, CFG.ramadan || {}), c = CFG.ramadan || {};
-  // up to Box 0.15.0 the Suhoor alert's sound was "suhoor_sound"; a recording picked for it is kept
+  // up to Box 0.17.0 the Suhoor alert's sound was "suhoor_sound"; a recording picked for it is kept
   if(!("suhoor_warning_sound" in c) && String(c.suhoor_sound || "").startsWith("audio/")) R.suhoor_warning_sound = c.suhoor_sound;
   return R;
 }
@@ -1652,15 +1772,17 @@ function pageRamadan(){
 // ---- Settings
 function pageSettings(){
   const g=CFG.general, days=[["mon","Mon"],["tue","Tue"],["wed","Wed"],["thu","Thu"],["fri","Fri"],["sat","Sat"],["sun","Sun"]];
-  $("#main").innerHTML = `<h1>Settings</h1><p class="sub">General options and the activity log.</p>
-  <div class="card">
+  const ST = [["general","General"],["testing","Testing and calls"],["network","Network and sites"],["updates", SESSION.box ? "Password and updates" : "Updates"],["log","Activity log"],["about","About"]];
+  const T = tabOf("settings", ST);
+  const sec = {
+  general: () => `<div class="card">
     <div class="toggle-row"><div><div class="t">Automatic azan</div><div class="d">Play the azan at prayer times. Switch off to pause without closing the app.</div></div>
       <label class="switch"><input type="checkbox" ${g.scheduler_enabled!==false?"checked":""} onchange="setScheduler(this.checked)"><span></span></label></div>
     <div class="toggle-row"><div><div class="t">Days with no azan</div><div class="d">For example weekends, if the office is closed.</div></div>
       <div class="row">${days.map(([v,l])=>`<label class="pill" style="cursor:pointer"><input type="checkbox" data-path="prayers.skip_days" data-kind="member" value="${v}" ${(CFG.prayers.skip_days||[]).includes(v)?"checked":""}> ${l}</label>`).join("")}</div></div>
   </div>
-  ${appearanceCardHTML()}
-  <div class="card"><h2>Testing and calls</h2><div class="grid2">
+  ${appearanceCardHTML()}`,
+  testing: () => `<div class="card"><h2>Testing and calls</h2><div class="grid2">
     <div class="field"><label>Azan test length</label><select data-path="general.test_azan_seconds" data-kind="num">
       ${[10,20,30,45,60,90,120,180,0].map(n=>opt(n, n?`${n} seconds`:"Whole recording", CFG.general.test_azan_seconds??20)).join("")}</select>
       <div class="hint">How much of the azan the Test buttons play.</div></div>
@@ -1674,19 +1796,20 @@ function pageSettings(){
     ${subSite() ? "" : `<div class="field"><div class="toggle-row"><div class="t">Record calls in the Activity log</div>${sw("general.call_trace", !!CFG.general.call_trace)}</div>
       <div class="hint">Writes every message between AthanBox and the phones during a call, and how much sound came back, to the Activity log below. For finding out why a phone or cordless handset doesn't pick up. Leave it off otherwise: it fills the log quickly.</div></div>`}
   </div><div class="row"><button class="btn" onclick="test({source:'tone',label:'Test chime'})">${ICON.play} Test chime</button><button class="btn" onclick="test({source:'dhuhr',seconds:'default',label:'Azan test'})">${ICON.play} Test azan</button><button class="btn danger" onclick="stopAudio()">${ICON.stop} Stop</button>
-    <span class="muted">Save changes first to test with new values.</span></div></div>
-  <div class="card"><h2>Network</h2><div class="grid2">
+    <span class="muted">Save changes first to test with new values.</span></div></div>`,
+  network: () => `<div class="card"><h2>Network</h2><div class="grid2">
     <div class="field"><label>Network card to use</label><select data-path="network.local_ip">${opt("","Automatic",CFG.network.local_ip)}${(META.ips||[]).map(ip=>opt(ip,ip,CFG.network.local_ip)).join("")}${CFG.network.local_ip&&!(META.ips||[]).includes(CFG.network.local_ip)?opt(CFG.network.local_ip,CFG.network.local_ip+" (not found)",CFG.network.local_ip):""}</select><div class="hint">Choose the one on the phones' network if this PC has more than one (e.g. Wi-Fi and cable).</div></div>
     <div class="field"><label>Multicast hops (TTL)</label><input type="number" min="1" max="32" data-path="network.multicast_ttl" data-kind="int" value="${val("network.multicast_ttl")||4}"><div class="hint">Raise only if phones are on other routed subnets.</div></div>
   </div></div>
-  ${sitesCardHTML()}
-  ${boxCardHTML()}
-  ${subSite() ? "" : `<div class="card" id="upd"><h2>Updates</h2><p class="muted">Loading…</p></div>`}
-  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Activity log</h2><span class="muted">Also saved to azan.log</span></div><div class="log" id="fulllog" style="margin-top:12px"></div></div>
-  <div class="card"><h2>About</h2><p class="muted">AthanBox ${esc(S&&S.version||"")} · Settings file: <span class="mono">${esc(META.config_path)}</span><br>${SESSION.box?"Control panel: open <b>http://azan.local</b> on any computer or phone on this network.</p></div>":`Control panel: this page only works on this PC. Bookmark it, or double-click <b>Azan SIP</b> to open it.</p>
-    <button class="btn danger" onclick="quitApp()">Quit AthanBox</button> <span class="muted" style="margin-left:8px">The azan will stop playing until it's started again.</span></div>`}`;
-  renderLog(true);
-  if(!subSite()) loadUpdate();
+  ${sitesCardHTML()}`,
+  updates: () => `${boxCardHTML()}
+  ${subSite() ? "" : `<div class="card" id="upd"><h2>Updates</h2><p class="muted">Loading…</p></div>`}`,
+  log: () => `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Activity log</h2><span class="muted">Also saved to azan.log</span></div><div class="log" id="fulllog" style="margin-top:12px"></div></div>`,
+  about: () => `<div class="card"><h2>About</h2><p class="muted">AthanBox ${esc(S&&S.version||"")} · Settings file: <span class="mono">${esc(META.config_path)}</span><br>${SESSION.box?"Control panel: open <b>http://azan.local</b> on any computer or phone on this network.</p></div>":`Control panel: this page only works on this PC. Bookmark it, or double-click <b>Azan SIP</b> to open it.</p>
+    <button class="btn danger" onclick="quitApp()">Quit AthanBox</button> <span class="muted" style="margin-left:8px">The azan will stop playing until it's started again.</span></div>`}`};
+  $("#main").innerHTML = `<h1>Settings</h1><p class="sub">General options, testing, network, updates and the activity log.</p>${tabsHTML("settings", ST, "Settings sections")}<div role="tabpanel" aria-labelledby="tab-settings-${T}">${sec[T]()}</div>`;
+  if(T==="log") renderLog(true);
+  if(T==="updates" && !subSite()) loadUpdate();
 }
 function appearanceCardHTML(){
   const P = Object.assign({mode:"auto", accent:"green", color:"#146356"}, CFG.panel);
@@ -1699,7 +1822,7 @@ function appearanceCardHTML(){
         <label class="custom" title="Your own colour"><input type="radio" name="pacc" data-path="panel.accent" value="custom" aria-label="Your own colour" ${P.accent==="custom"?"checked":""}></label>
         <input type="color" id="pcolor" data-path="panel.color" value="${esc(P.color)}" aria-label="Your own colour" ${P.accent==="custom"?"":"hidden"}></div></div>
     <div class="toggle-row"><div><div class="t">Prayer-times screen</div><div class="d">Its theme, layout, masjid name and notice are on the Display page.</div></div>
-      <button class="btn small" onclick="go('display')">Open the Display page</button></div>
+      <button class="btn small" onclick="go('display','look')">Open the Display page</button></div>
   </div>`;
 }
 
@@ -1741,16 +1864,14 @@ function pageDisplay(){
   const L = dlook();
   const r = (name, path, v, cur, label) => `<label><input type="radio" name="${name}" data-path="${path}" value="${v}" ${String(cur)===String(v)?"checked":""}>${label}</label>`;
   const icon = svg => svg.replace("<svg", '<svg style="width:16px;height:16px"');
-  $("#main").innerHTML = `<h1>Display</h1><p class="sub">How the prayer-times screen looks, on AthanBox's own screen and on any TV or tablet that opens it. Changes show in the preview straight away. Press Save changes to update every screen.</p>
-  <div class="row" style="margin-bottom:16px"><button class="btn primary" onclick="openScreen('display')">${icon(ICON.screen)} Open the prayer-times screen</button>
-    <button class="btn" onclick="openScreen('display?live=1')">${icon(ICON.broadcast)} Open with Makkah live</button>
-    <button class="btn" onclick="openScreen('display?crypto=1')">${icon(ICON.trend)} Open with crypto</button>
-    <button class="btn" onclick="openScreen('display?gold=1')">${icon(ICON.gold)} Open with gold</button>
-    <button class="btn" onclick="openScreen('display?calendar=1')">${icon(ICON.calendar)} Open with the calendar</button></div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Preview</h2>
+  const DT = [["look","Look"],["live","Makkah live"],["cameras","Cameras"],["feeds","Crypto, gold and calendar"],["kids","Kids mode"]];
+  const T = tabOf("display", DT);
+  if(DP.tab !== T){ DP.tab = T; DP.live = T === "live"; DP.kids = T === "kids"; }   // the preview follows the tab
+  const preview = `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Preview</h2>
       <div class="seg"><label><input type="radio" name="pv" ${DP.live||DP.kids?"":"checked"} onchange="DP.live=false;DP.kids=false;postLook()">Prayer times</label><label><input type="radio" name="pv" ${DP.live&&!DP.kids?"checked":""} onchange="DP.live=true;DP.kids=false;postLook()">With Makkah live</label><label><input type="radio" name="pv" ${DP.kids?"checked":""} onchange="DP.live=false;DP.kids=true;postLook()">Kids screen</label></div></div>
-    <div class="dprev"><iframe id="dprev" src="display?preview=1" title="Preview of the prayer-times screen" tabindex="-1" aria-hidden="true"></iframe></div></div>
-  <div class="card"><h2>Theme</h2>
+    <div class="dprev"><iframe id="dprev" src="display?preview=1" title="Preview of the prayer-times screen" tabindex="-1" aria-hidden="true"></iframe></div></div>`;
+  const sec = {
+  look: () => preview + `<div class="card"><h2>Theme</h2>
     <div class="themes">${DTHEMES.map(([id,name,bg,ac]) => `<label><input type="radio" name="dtheme" data-path="display.theme" value="${id}" ${L.theme===id?"checked":""}>
       <span class="swatch" ${id==="custom"?'id="sw-custom"':""} style="background:${bg||L.background}"><i style="background:${ac||L.accent}"></i><i style="background:${ac||L.accent}"></i><i style="background:${ac||L.accent}"></i></span>${name}</label>`).join("")}</div>
     <div class="row" id="custom-colors" style="margin-top:14px;gap:22px" ${L.theme==="custom"?"":"hidden"}>
@@ -1764,9 +1885,8 @@ function pageDisplay(){
       <div class="field"><label for="d-msg">Notice</label><input type="text" id="d-msg" data-path="display.message" maxlength="400" placeholder="For example: Jumu'ah khutbah starts at 1:15 pm" value="${val("display.message")}"><div class="hint">A line along the bottom of the screen. A long notice scrolls.</div></div></div></div>
   <div class="card"><h2>Show on the screen</h2>
     <div class="parts">${DPARTS.map(([id,name]) => `<div class="toggle-row"><div class="t">${name}</div><label class="switch"><input type="checkbox" data-path="display.hide" data-kind="hide" value="${id}" aria-label="Show ${name.toLowerCase()}" ${L.hide.includes(id)?"":"checked"}><span></span></label></div>`).join("")}</div>
-    <div class="field" style="margin-top:14px"><label>Buttons (Makkah live, Full screen and Settings)</label><div class="seg">${r("dbtn","display.buttons","always",L.buttons,"Always")}${r("dbtn","display.buttons","auto",L.buttons,"When the mouse moves or the screen is tapped")}</div></div></div>
-  ${kidsCardHTML(r)}
-  <div class="card" id="livecard"><h2>Makkah live</h2>
+    <div class="field" style="margin-top:14px"><label>Buttons (Makkah live, Full screen and Settings)</label><div class="seg">${r("dbtn","display.buttons","always",L.buttons,"Always")}${r("dbtn","display.buttons","auto",L.buttons,"When the mouse moves or the screen is tapped")}</div></div></div>`,
+  live: () => preview + `<div class="card" id="livecard"><h2>Makkah live</h2>
     <p class="muted" style="margin-top:0">Live from Masjid al-Haram on Saudi Quran TV, next to the prayer times. Press <b>Makkah live</b> on a screen to show it. The sound starts off, and goes quiet by itself while your azan is playing. Normally AthanBox relays the stream, so screens watching at the same time share one download.</p>
     <div class="field"><label>Prayer times with Makkah live</label><div class="seg">${r("dllayout","display.live_layout","list",L.live_layout,"List at the side (bigger picture)")}${r("dllayout","display.live_layout","cards",L.live_layout,"Cards along the bottom")}</div></div>
     <div class="grid2"><div class="field"><label>Picture on the</label><div class="seg">${r("dside","display.live_side","left",L.live_side,"Left")}${r("dside","display.live_side","right",L.live_side,"Right")}</div></div>
@@ -1777,14 +1897,13 @@ function pageDisplay(){
     ${CFG.live.direct === false ? `<div class="banner bad" style="margin-top:10px">Makkah live goes through AthanBox: about 1 GB of data an hour for each screen showing it. If AthanBox runs on a hosted server (a cloud server such as Linode), this can add to your hosting charges. Switch on “Screens fetch the stream themselves” to avoid it.</div>` : CFG.live.fallback !== false ? `<div class="hint" style="margin-top:6px">A screen that can't fetch the stream itself goes through AthanBox, which uses about 1 GB of data an hour for that screen. On a hosted server this can add to your hosting charges.</div>` : ""}
     <div class="field" style="margin-top:12px"><label for="live-url">IPTV stream link (.m3u8)</label><input type="text" id="live-url" data-path="live.url" spellcheck="false" placeholder="${esc(META.live_default||"")}" value="${val("live.url")}">
       <div class="hint">Leave it empty for Saudi Quran TV. If the channel moves, or to show another channel (Madinah, say), paste its .m3u8 link here and press Save changes.</div></div>
-    <div class="row"><button class="btn" id="live-check" onclick="checkLive()">Check the stream</button><span id="live-result" class="muted"></span></div></div>
-  ${camerasCardHTML()}
-  ${cryptoCardHTML()}
-  ${goldCardHTML()}
-  ${calendarCardHTML()}`;
-  fitPreview();
-  if(previewObserver) previewObserver.disconnect();
-  previewObserver = new ResizeObserver(fitPreview); previewObserver.observe($(".dprev"));
+    <div class="row"><button class="btn" id="live-check" onclick="checkLive()">Check the stream</button><span id="live-result" class="muted"></span></div></div>`,
+  cameras: () => camerasCardHTML(),
+  feeds: () => cryptoCardHTML() + goldCardHTML() + calendarCardHTML(),
+  kids: () => preview + kidsCardHTML(r)};
+  $("#main").innerHTML = `<h1>Display</h1><p class="sub">How the prayer-times screen looks, on AthanBox's own screen and on any TV or tablet that opens it. Changes show in the preview straight away. Press Save changes to update every screen.</p>${tabsHTML("display", DT, "Display sections")}<div role="tabpanel" aria-labelledby="tab-display-${T}">${sec[T]()}</div>`;
+  if(previewObserver){ previewObserver.disconnect(); previewObserver = null; }
+  if($(".dprev")){ fitPreview(); previewObserver = new ResizeObserver(fitPreview); previewObserver.observe($(".dprev")); }
 }
 // ---- Cameras: Reolink cameras on the prayer-times screen, and a Reolink doorbell that rings the phones
 const CAMRES = {};   // the Test button's last answer for each camera
@@ -2003,7 +2122,7 @@ async function quitApp(){
 
 // ---------------------------------------------------------------- start
 window.addEventListener("beforeunload", e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=""; } });
-window.addEventListener("hashchange", ()=>{ const p=location.hash.slice(1); if(p&&p!==page){ page=p; editing=null; render(); if(p==="times") schedulePreview(0); } });
+window.addEventListener("hashchange", ()=>{ const h=location.hash.slice(1); if(!h || h===pageHash(page)) return; const p=parseHash(h); page=p; editing=null; closeScreens(); render(); if(p==="times") schedulePreview(0); });
 (async function init(){
   render();
   await loadSession();

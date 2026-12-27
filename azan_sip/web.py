@@ -513,11 +513,12 @@ class Service:
         s = {**provision.settings(self.cfg), "port": shared["port"], "host": shared["host"]}
         links = []
         if s["key"]:
-            path = f"{provision.PREFIX}{s['key']}/yealink/"
-            if s["host"]:
-                links.append({"label": "From anywhere", "url": f"http://{s['host']}:{s['port']}{path}"})
             ip = box_ip()
-            links.append({"label": "On AthanBox's network", "url": f"http://{ip}:{s['port']}{path}"})
+            for brand, info in provision.BRANDS.items():   # each brand asks for its own files, so has its own link
+                path = f"{provision.PREFIX}{s['key']}/{brand}/"
+                if s["host"]:
+                    links.append({"label": "From anywhere", "brand": info.name, "url": f"http://{s['host']}:{s['port']}{path}"})
+                links.append({"label": "On AthanBox's network", "brand": info.name, "url": f"http://{ip}:{s['port']}{path}"})
         signed = {}
         info = sipserver.MANAGER.info(self.code)
         for acct in (info or {}).get("accounts", []):
@@ -528,7 +529,7 @@ class Service:
             lines = {a.get("username"): n for n, a, _ in provision.lines_for(self.cfg, m)}
             last = seen.get(m, {})
             phones.append({"mac": provision.pretty(m), "key": m, "fetched": last.get("ago"), "ip": last.get("ip", ""),
-                           "model": last.get("model", ""), "name": next((a["phone"] for a in accts if a.get("phone")), ""),
+                           "model": last.get("model", ""), "brand": last.get("brand", ""), "name": next((a["phone"] for a in accts if a.get("phone")), ""),
                            "label": provision.phone_name(accts),
                            "cordless": any(str(a.get("handset") or "").isdigit() for a in accts),
                            "keep": next((a.get("keep_lines") for a in accts if a.get("keep_lines")), []),
@@ -636,7 +637,7 @@ class Service:
     def set_provisioning(self, req: dict) -> dict:
         cfg = copy.deepcopy(self.cfg)
         p = cfg.setdefault("provisioning", {})
-        for k in ("enabled",):
+        for k in ("enabled", "keys"):   # keys: the Quran by phone keys on desk phones
             if k in req:
                 p[k] = bool(req[k])
         if ("host" in req or "port" in req) and not self.primary:

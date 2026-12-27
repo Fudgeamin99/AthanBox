@@ -211,7 +211,7 @@ const PBX = {
   ucm: {t:"Grandstream UCM", d:"UCM6300 and similar", short:"UCM", group:"Paging group number"},
   freepbx: {t:"FreePBX", d:"or Asterisk", short:"FreePBX", group:"Paging group number"},
   "3cx": {t:"3CX", d:"On-site or hosted", short:"3CX", group:"Paging group number"},
-  multicast: {t:"Phones only", d:"Yealink, Grandstream… (multicast)"},
+  multicast: {t:"Phones only", d:"Yealink and other phones (multicast)"},
   other: {t:"Something else", d:"We'll guide you"},
 };
 // A sensible first choice of method for the country picked in step 2 (the mosque's own choice wins).
@@ -782,9 +782,8 @@ function guide(kind){
       <li>Enter the 3CX's address, the paging group number, the extension, its Authentication ID and password above.</li></ol>`,
     multicast:`<p style="margin:0 0 6px">On each phone's web page (type its IP address into a browser), set it to listen on <span class="kbd">${esc(addr)}</span>:</p><ul style="margin:0;padding-left:20px">
       <li><b>Yealink</b>: Features → General Information → Multicast Listening, label "Azan".</li>
-      <li><b>Grandstream</b>: Settings → Call Features (or Multicast Paging) → Multicast Listening.</li>
-      <li><b>Fanvil</b>: Line → Multicast / Paging.</li><li><b>Snom</b>: Advanced → Audio → Multicast Addresses.</li>
-      <li><b>Cisco MPP</b>: Voice → Phone → Multiple Paging Group Parameters: <span class="kbd">pggrp=${esc(addr)};name=Azan;num=800;listen=yes;</span></li></ul>`};
+      <li><b>Other SIP phones</b>: look for Multicast Listening or Multicast Paging on the phone's web page.</li></ul>
+      <p class="muted" style="margin:6px 0 0">Poly / Polycom phones: use <b>Call each phone directly</b> instead, as their paging isn't standard multicast.</p>`};
   return `<div class="guide">${g[kind] || ""}</div>`;
 }
 async function connect(){
