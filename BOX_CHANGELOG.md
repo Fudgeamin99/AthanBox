@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.18.1 - The phone wallpaper on Poly / Polycom phones
+
+- **Polycom wallpaper:** Poly VVX phones didn't show AthanBox's wallpaper. That's because each VVX picks its background with a setting for its own model family (such as `bg.color.VVX500.selection` on a VVX 501), and that setting wins over the general one AthanBox sent. AthanBox now sends the setting for every VVX family. It also recognises more of the ways Poly phones write their model, so the right picture size is chosen.
+- A Polycom phone shows a new background after it restarts. Restart it once after updating, from the phone's menu or by unplugging it. **Update now** alone loads the settings without a restart.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.18.0 - AthanBox's wallpaper on provisioned phones
 
 - **Phone wallpaper:** Yealink and Poly / Polycom desk phones that set themselves up from **Phones › Remote provisioning** now get AthanBox's wallpaper, the Shahada in white calligraphy on black, made to the size of their screen: 320×240, 480×272, 800×480 or 1024×600. It covers Yealink T46, T48, T54, T57, T58, T29, T33, T44, T52 and VP59, and Poly VVX 400 to 600 series, VVX 1500 and Edge E350 to E550. Phones without a colour screen, models AthanBox doesn't recognise, and cordless bases are left as they are. The phone downloads the picture from its own provisioning link, so it works from outside the network too.

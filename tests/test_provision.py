@@ -75,6 +75,8 @@ class Polycom(unittest.TestCase):
     def test_model(self):
         self.assertEqual(provision.model("FileTransport PolycomVVX-VVX_411-UA/6.4.0.0001"), "VVX 411")
         self.assertEqual(provision.model("Poly/Edge E350-UA/8.0.0.1234"), "Edge E350")
+        self.assertEqual(provision.model("Polycom/VVX411 6.4.3"), "VVX 411")
+        self.assertEqual(provision.model("PolyEdge Edge-E450/8.1"), "Edge E450")
 
 
 class Yealink(unittest.TestCase):
@@ -130,6 +132,8 @@ class Wallpaper(unittest.TestCase):
         p = ET.fromstring(get(cfg(), "polycom", f"{MAC}-athanbox.cfg", POLYCOM_UA)[1]).attrib
         self.assertEqual(p["bg.color.bm.1.name"], "athanbox-wallpaper-480x272.jpg")
         self.assertEqual(p["bg.color.selection"], "2,1")
+        self.assertEqual(p["bg.color.VVX600.selection"], "2,1")   # a VVX 601 reads its own family's setting
+        self.assertEqual(p["bg.color.VVX400.selection"], "2,1")
 
     def test_picture_served_from_the_link(self):
         code, body, ctype = get(cfg(), "polycom", "athanbox-wallpaper-320x240.jpg")

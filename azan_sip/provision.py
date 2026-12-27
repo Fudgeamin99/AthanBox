@@ -370,6 +370,13 @@ def model(agent: str) -> str:
     hit = re.search(r"Poly(?:com)?[A-Za-z]*[-/]([A-Za-z]+)[_ ]?([A-Za-z]?\d{2,4}[A-Za-z]?)-UA", agent)
     if hit:
         return f"{hit.group(1)} {hit.group(2)}"
+    if re.search(r"poly", agent, re.I):   # other ways Poly phones write it, such as "Polycom/VVX411" or "VVX-450"
+        hit = re.search(r"VVX[ _-]?(\d{3,4})", agent, re.I)
+        if hit:
+            return f"VVX {hit.group(1)}"
+        hit = re.search(r"Edge[ _-]?E[ _-]?(\d{3})", agent, re.I)
+        if hit:
+            return f"Edge E{hit.group(1)}"
     return ""
 
 
@@ -619,6 +626,9 @@ class Yealink:
         return "\n".join(out) + "\n"
 
 
+POLY_FAMILIES = ("VVX300", "VVX400", "VVX450", "VVX500", "VVX600", "VVX1500")
+
+
 class Polycom:
     """Polycom / Poly desk phones (VVX, Edge E, SoundPoint IP, Trio) on UC Software 4 or later. The phone asks for
     <mac>.cfg, else 000000000000.cfg (the master file, which lists the other files to download), then those files:
@@ -702,7 +712,10 @@ class Polycom:
                       (f"{n}.server.1.transport", "UDPOnly"), (f"{n}.server.1.expires", 300), (f"{n}.lineKeys", 1)]
             if wallpaper:   # AthanBox's wallpaper, the size of this phone's screen, from this same link
                 file = wallpaper.rsplit("/", 1)[-1]
+                # VVX phones choose their background with a setting of their own model family (bg.color.VVX500.selection
+                # on a VVX 501), which comes before the general one: set every family's, as a phone reads only its own
                 p += [("bg.color.bm.1.name", file), ("bg.color.selection", "2,1"),
+                      *((f"bg.color.{fam}.selection", "2,1") for fam in POLY_FAMILIES),
                       ("bg.hiRes.color.bm.1.name", file), ("bg.hiRes.color.selection", "2,1")]
             return Polycom._params("From AthanBox: this phone's AthanBox lines", p)
         return Polycom.master(["athanbox-common.cfg", f"{mac_}-athanbox.cfg"])
