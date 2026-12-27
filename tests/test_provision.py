@@ -1,0 +1,115 @@
+"""Tests for remote provisioning (azan_sip/provision.py): python3 -m unittest discover -s tests"""
+import unittest
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+from azan_sip import provision
+
+KEY = "k" * 32
+MAC = "0004f2abcdef"
+
+
+def cfg(line=1, cordless=False, keys=None, quran=None):
+    a = {"name": "Hall", "username": "101", "password": "secret", "mac": provision.pretty(MAC), "line": line}
+    if cordless:
+        a["handset"] = 1
+    c = {"provisioning": {"enabled": True, "key": KEY},
+         "location": {"timezone": "Europe/London"},
+         "targets": [{"type": "phones", "port": 5060, "accounts": [a]}]}
+    if keys is not None:
+        c["provisioning"]["keys"] = keys
+    if quran is not None:
+        c["quran_line"] = quran
+    return c
+
+
+def get(c, brand, name, agent=""):
+    return provision.Provisioner().handle({"main": c}, f"/provision/{KEY}/{brand}/{name}", "192.168.1.50",
+                                          "192.168.1.20:8766", "192.168.1.20", agent)
+
+
+class Polycom(unittest.TestCase):
+    def test_master_lists_its_files(self):
+        code, body, _ = get(cfg(), "polycom", f"{MAC}.cfg")
+        self.assertEqual(code, 200)
+        app = ET.fromstring(body)
+        self.assertEqual(app.get("CONFIG_FILES"), f"athanbox-common.cfg, {MAC}-athanbox.cfg")
+
+    def test_unknown_phone_gets_shared_settings_only(self):
+        self.assertEqual(get(cfg(), "polycom", "0004f2000000.cfg")[0], 404)
+        code, body, _ = get(cfg(), "polycom", "000000000000.cfg")
+        self.assertEqual(code, 200)
+        self.assertEqual(ET.fromstring(body).get("CONFIG_FILES"), "athanbox-common.cfg")
+
+    def test_lines(self):
+        code, body, _ = get(cfg(line=2), "polycom", f"{MAC}-athanbox.cfg")
+        self.assertEqual(code, 200)
+        p = ET.fromstring(body).attrib
+        self.assertEqual(p["reg.2.address"], "101")
+        self.assertEqual(p["reg.2.auth.password"], "secret")
+        self.assertEqual(p["reg.2.server.1.address"], "192.168.1.20")
+        self.assertEqual(p["reg.2.server.1.port"], "5060")
+
+    def test_common_auto_answer_and_clock(self):
+        code, body, _ = get(cfg(), "polycom", "athanbox-common.cfg")
+        self.assertEqual(code, 200)
+        p = ET.fromstring(body).attrib
+        self.assertEqual(p["voIpProt.SIP.alertInfo.1.value"], "http://www.notused.com")
+        self.assertEqual(p["se.rt.custom1.type"], "answer")
+        self.assertEqual(p["tcpIpApp.sntp.gmtOffset"], "0")
+        self.assertEqual(p["tcpIpApp.sntp.daylightSavings.enable"], "1")
+        self.assertEqual(p["tcpIpApp.sntp.daylightSavings.start.month"], "3")
+        self.assertEqual(p["tcpIpApp.sntp.daylightSavings.stop.month"], "10")
+
+    def test_quran_keys_in_directory(self):
+        code, body, _ = get(cfg(), "polycom", f"{MAC}-directory.xml")
+        self.assertEqual(code, 200)
+        items = ET.fromstring(body).findall("./item_list/item")
+        self.assertEqual([(i.findtext("fn"), i.findtext("ct"), i.findtext("sd")) for i in items],
+                         [("Makkah live", "700", "1"), ("Quran", "701", "2")])
+
+    def test_no_keys_when_athanbox_is_not_line_1(self):
+        body = get(cfg(line=2), "polycom", f"{MAC}-directory.xml")[1]
+        self.assertEqual(ET.fromstring(body).findall("./item_list/item"), [])
+
+    def test_model(self):
+        self.assertEqual(provision.model("FileTransport PolycomVVX-VVX_411-UA/6.4.0.0001"), "VVX 411")
+        self.assertEqual(provision.model("Poly/Edge E350-UA/8.0.0.1234"), "Edge E350")
+
+
+class Yealink(unittest.TestCase):
+    def test_quran_keys_after_the_lines(self):
+        body = get(cfg(line=2), "yealink", f"{MAC}.cfg")[1].decode()
+        self.assertIn("linekey.3.type = 13", body)
+        self.assertIn("linekey.3.value = 700", body)
+        self.assertIn("linekey.3.line = 2", body)
+        self.assertIn("linekey.4.value = 701", body)
+
+    def test_own_extension_numbers(self):
+        body = get(cfg(quran={"live_ext": "800", "playlist_ext": "801"}), "yealink", f"{MAC}.cfg")[1].decode()
+        self.assertIn("linekey.2.value = 800", body)
+        self.assertIn("linekey.3.value = 801", body)
+
+    def test_no_keys_when_off(self):
+        for c in (cfg(keys=False), cfg(quran={"enabled": False})):
+            self.assertNotIn("linekey", get(c, "yealink", f"{MAC}.cfg")[1].decode())
+
+    def test_no_keys_on_cordless_bases(self):
+        self.assertNotIn("linekey", get(cfg(cordless=True), "yealink", f"{MAC}.cfg")[1].decode())
+
+    def test_common_file_unchanged(self):
+        code, body, _ = get(cfg(), "yealink", "y000000000077.cfg")
+        self.assertEqual(code, 200)
+        self.assertIn("local_time.time_zone = +0", body.decode())
+
+
+class Clock(unittest.TestCase):
+    def test_seconds_and_parts(self):
+        c = provision.clock({"location": {"timezone": "America/New_York"}}, datetime(2026, 6, 1, tzinfo=timezone.utc))
+        self.assertEqual(c["seconds"], -5 * 3600)
+        self.assertEqual(c["dst"]["starts"], (3, 8, 2))
+        self.assertEqual(c["dst"]["ends"], (11, 1, 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

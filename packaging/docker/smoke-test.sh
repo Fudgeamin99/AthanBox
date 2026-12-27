@@ -78,13 +78,18 @@ echo "ok: TV screens connect only when allowed (the Android app: $([ "$code" = 2
 
 # Remote provisioning: a phone downloads its settings from the link; a wrong link gets nothing
 link=$(curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d '{"enabled": true}' \
-            "$url/api/provisioning" | python3 -c 'import json, sys; print(json.load(sys.stdin)["links"][-1]["url"])')
+            "$url/api/provisioning" | python3 -c 'import json, sys; print([l for l in json.load(sys.stdin)["links"] if l.get("brand", "Yealink") == "Yealink"][-1]["url"])')
 path=/${link#http://*/}
 code=$(curl -s -o /dev/null -w '%{http_code}' "$url${path}y000000000077.cfg")
 [ "$code" = 200 ] || { echo "FAIL: the provisioning link answered $code"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d '{"mac": "80:5E:C0:00:00:01", "name": "CI"}' \
      "$url/api/provisioning/add" | grep -q '"added"' || { echo "FAIL: Add a phone didn't add it"; exit 1; }
 curl -fsS "$url${path}805ec0000001.cfg" | grep -q '^account.1.auto_answer = 1' || { echo "FAIL: the added phone got no line"; exit 1; }
+curl -fsS "$url${path}805ec0000001.cfg" | grep -q '^linekey.2.value = 700' || { echo "FAIL: the added phone got no Quran keys"; exit 1; }
+ppath=${path%/yealink/}/polycom/
+curl -fsS "$url${ppath}805ec0000001.cfg" | grep -q '805ec0000001-athanbox.cfg' || { echo "FAIL: a Polycom phone got no master file"; exit 1; }
+curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" | grep -q 'reg.1.auth.password=' || { echo "FAIL: a Polycom phone got no line"; exit 1; }
+curl -fsS "$url${ppath}athanbox-common.cfg" | grep -q 'tcpIpApp.sntp.gmtOffset=' || { echo "FAIL: a Polycom phone got no clock"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' \
      -d '{"mac": "80:5E:C0:00:00:02", "name": "Base", "lines": 2, "cordless": true, "keep": "1"}' \
      "$url/api/provisioning/add" | grep -q '"handset": 2' || { echo "FAIL: Add a phone didn't add a cordless base"; exit 1; }
