@@ -578,7 +578,8 @@ class Service:
         return {**self.provisioning(), "added": added}
 
     def provision_now(self, req: dict) -> dict:
-        """"Update now": ask signed-in phones to download their settings again (one phone, or all of them)."""
+        """"Update now": ask signed-in phones to download their settings again (one phone, or all of them).
+        "Reboot and update" (reboot: true) has them restart as they do it."""
         server = sipserver.MANAGER.server
         want = str(req.get("mac") or "")
         chosen = {m: accts for m, accts in provision.phones(self.cfg).items() if not want or m == provision.mac(want)}
@@ -587,9 +588,29 @@ class Service:
         active = server.active() if server and server.status == "running" else {}
         # one line per phone is enough: a phone (or DECT base) with three lines updates all of them at once
         login = lambda a: sipserver.login(self.code, a.get("username", "")).lower()  # noqa: E731
-        users = {next(u for u in map(login, accts) if u in active)
-                 for accts in chosen.values() if any(login(a) in active for a in accts)}
-        results = server.check_sync(users) if users else []
+        signed = {m: next(u for u in map(login, accts) if u in active)
+                  for m, accts in chosen.items() if any(login(a) in active for a in accts)}
+        users = set(signed.values())
+        reboot = bool(req.get("reboot"))
+        polys = {m: u for m, u in signed.items() if reboot and provision.PROVISIONER.brand_of(m, self.code) == "Polycom"}
+        for m in polys:   # Polycom has no "restart now" NOTIFY: its file says to restart on check-sync for a while
+            provision.PROVISIONER.arm_restart(m)
+        pick = None
+        if want and any(len(provision.placements(a)) > 1 for t in self.cfg.get("targets", []) if t.get("type") == "phones"
+                        for a in t.get("accounts", []) if login(a) in users):
+            # an extension this phone shares with another: only this phone's sign-in, found by its MAC address in
+            # its User-Agent (Yealink) or the address it downloaded its settings from
+            m = provision.mac(want)
+            ip = next((x["ip"] for x in provision.PROVISIONER.recent(200, self.code) if x["key"] == m), "")
+            pick = lambda b: m in re.sub(r"[^0-9a-f]", "", (b.user_agent or "").lower()) or (ip and b.addr[0] == ip)  # noqa: E731
+        results = server.check_sync(users, reboot=reboot, pick=pick) if users else []
+        if polys and any(r["ok"] for r in results if r["username"].lower() in set(polys.values())):
+            def again():   # once they've downloaded that (a few seconds), the next check-sync restarts them
+                time.sleep(8)
+                for m in polys:
+                    provision.PROVISIONER.restart_sent(m)
+                server.check_sync(set(polys.values()), reboot=True, pick=pick)
+            threading.Thread(target=again, name="polycom-restart", daemon=True).start()
         if not results:
             raise ValueError("That phone isn't signed in to AthanBox, so it can't be asked. On the phone, press "
                              "Auto Provision Now (Settings → Auto Provision), or wait for its daily check")

@@ -104,7 +104,7 @@ def check(cfg: dict) -> None:
     for t in cfg.get("targets", []):
         if t.get("type") != "phones":
             continue
-        for a in t.get("accounts", []):
+        for a in (v for acct in t.get("accounts", []) for v in views(acct)):   # each phone an extension is on
             m = mac(a.get("mac"))
             line = a.get("line")
             if line not in (None, ""):
@@ -130,6 +130,10 @@ def check(cfg: dict) -> None:
                 if not m:
                     raise ValueError(f"Type the base's MAC address for {a.get('username')}, so its handset can be set")
             keep_lines(a.get("keep_lines"))   # raises with a friendly message
+        for acct in t.get("accounts", []):
+            n = len(placements(acct))
+            if n > 1 and int(acct.get("max_signins") or 1) < n:
+                raise ValueError(f"Extension {acct.get('username')} is on {n} phones, so allow at least {n} sign-ins for it")
 
 
 def phones(cfg: dict) -> dict[str, list[dict]]:
@@ -138,7 +142,7 @@ def phones(cfg: dict) -> dict[str, list[dict]]:
     for t in cfg.get("targets", []):
         if t.get("type") != "phones":
             continue
-        for a in t.get("accounts", []):
+        for a in (v for acct in t.get("accounts", []) for v in views(acct)):   # an extension on two phones: on both
             try:
                 m = mac(a.get("mac"))
             except ValueError:
@@ -236,7 +240,8 @@ def assign_phone(cfg: dict, phone_mac: str, name: str = "", cordless: bool = Fal
 
     Each row is {"line" or "handset": n, "username": an existing desk phone extension, or "new" for a new one
     with its own number and password}; a row without a username is left out (such as the phone system's line 1).
-    Extensions that were on this phone and aren't in the rows any more stay, without the phone."""
+    An extension that is on another phone too stays there as well: both phones sign in with it, and both play
+    the azan. Extensions that were on this phone and aren't in the rows any more stay, without this phone."""
     m = mac(phone_mac)
     if not m:
         raise ValueError("Type the phone's MAC address. It looks like 80:5E:C0:12:34:56, on a sticker under the phone or base")
@@ -271,12 +276,12 @@ def assign_phone(cfg: dict, phone_mac: str, name: str = "", cordless: bool = Fal
             if not any(str(a.get("username", "")).lower() == u.lower() for a in accts):
                 raise ValueError(f"There is no desk phone extension {u}. Add it under Your phones first, or pick New extension")
     # This phone's lines so far: an extension that stays keeps its line on the phone
-    before = {str(a.get("username", "")).lower(): a.get("line") for a in accts if _mac_or_none(a.get("mac")) in (m, old)}
-    label = name or phone_name([a for a in accts if _mac_or_none(a.get("mac")) in (m, old)]) or f"Phone {pretty(m)[-5:]}"
+    here = [v for a in accts for v in views(a) if _mac_or_none(v.get("mac")) in (m, old)]
+    before = {str(v.get("username", "")).lower(): v.get("line") for v in here}
+    label = name or phone_name(here) or f"Phone {pretty(m)[-5:]}"
     for a in accts:
-        if _mac_or_none(a.get("mac")) in (m, old):
-            for k in ("mac", "line", "handset", "keep_lines", "phone"):
-                a.pop(k, None)
+        drop_placement(a, m)
+        drop_placement(a, old)
     used = {str(a.get("username", "")).lower() for x in cfg.get("targets", []) if x.get("type") in ("server", "phones")
             for a in x.get("accounts", [])}
     chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -293,34 +298,34 @@ def assign_phone(cfg: dict, phone_mac: str, name: str = "", cordless: bool = Fal
             added.append(a)
         else:
             a = next(a for a in accts if str(a.get("username", "")).lower() == u.lower())
-            for k in ("mac", "line", "handset", "keep_lines", "phone"):   # moved here from another phone
-                a.pop(k, None)
-        a["mac"] = pretty(m)
+        place = {"mac": pretty(m)}
         if name:
-            a["phone"] = name
+            place["phone"] = name
         if cordless:
-            a["handset"] = n
+            place["handset"] = n
             if keep_list:
-                a["keep_lines"] = keep_list
+                place["keep_lines"] = keep_list
         else:
-            a["line"] = n
-        chosen.append(a)
+            place["line"] = n
+        chosen.append((a, place))
     if cordless:   # each handset's own line on the base: the one it had, else the next free one
         taken = set(keep_list)
-        for a in chosen:
+        for a, place in chosen:
             ln = before.get(str(a["username"]).lower())
             if str(ln or "").isdigit() and int(ln) not in taken:
-                a["line"] = int(ln)
+                place["line"] = int(ln)
                 taken.add(int(ln))
         ln = 1
-        for a in chosen:
-            if "line" not in a:
+        for a, place in chosen:
+            if "line" not in place:
                 while ln in taken:
                     ln += 1
                 if ln > MAX_LINES:
                     raise ValueError(f"That base has no free line left (up to {MAX_LINES})")
-                a["line"] = ln
+                place["line"] = ln
                 taken.add(ln)
+    for a, place in chosen:
+        add_placement(a, place)
     return added
 
 
@@ -332,25 +337,83 @@ def remove_phone(cfg: dict, phone_mac: str) -> int:
         if t.get("type") != "phones":
             continue
         for a in t.get("accounts", []):
-            if _mac_or_none(a.get("mac")) == m:
-                for k in ("mac", "line", "handset", "keep_lines", "phone"):
-                    a.pop(k, None)
-                n += 1
+            n += drop_placement(a, m)
     return n
 
 
 def delete_phone(cfg: dict, phone_mac: str) -> int:
     """Remove a phone and the desk phone extensions on it (All sites › Find a phone). Returns how many went.
-    A desk phones entry left with no extensions goes too, as it can't be saved empty."""
+    An extension that another phone shares stays, for that phone. A desk phones entry left with no extensions
+    goes too, as it can't be saved empty."""
     m = mac(phone_mac)
     n = 0
     for t in [t for t in cfg.get("targets", []) if t.get("type") == "phones"]:
-        keep = [a for a in t.get("accounts", []) if _mac_or_none(a.get("mac")) != m]
-        n += len(t.get("accounts", [])) - len(keep)
+        keep = []
+        for a in t.get("accounts", []):
+            on_it = any(_mac_or_none(p.get("mac")) == m for p in placements(a))
+            if on_it:
+                n += 1
+                drop_placement(a, m)
+                if placements(a):   # still on another phone
+                    keep.append(a)
+            else:
+                keep.append(a)
         t["accounts"] = keep
         if not keep:
             cfg["targets"].remove(t)
     return n
+
+
+# ------------------------------------------------------------------ an extension on several phones
+# An extension's phone is in its own "mac", "line", "handset", "keep_lines" and "phone"; any other phones that share
+# it are in "more_phones", each with the same keys. So a settings file from before sharing still reads the same.
+PLACE_KEYS = ("mac", "line", "handset", "keep_lines", "phone")
+
+
+def placements(a: dict) -> list[dict]:
+    """The phones an extension is on: one dict of PLACE_KEYS each, its own phone first."""
+    out = []
+    if str(a.get("mac") or "").strip():
+        out.append({k: a[k] for k in PLACE_KEYS if k in a})
+    for p in a.get("more_phones") or []:
+        if isinstance(p, dict) and str(p.get("mac") or "").strip():
+            out.append({k: p[k] for k in PLACE_KEYS if k in p})
+    return out
+
+
+def views(a: dict) -> list[dict]:
+    """The extension as each of its phones sees it: the extension with that phone's mac, line and so on."""
+    base = {k: v for k, v in a.items() if k not in PLACE_KEYS and k != "more_phones"}
+    return [{**base, **p} for p in placements(a)] or [base]
+
+
+def drop_placement(a: dict, phone_mac: str) -> int:
+    """Take one phone off an extension (its other phones stay). Changes it in place; 1 if it was on it."""
+    places = placements(a)
+    rest = [p for p in places if _mac_or_none(p.get("mac")) != phone_mac]
+    if len(rest) == len(places):
+        return 0
+    _set_placements(a, rest)
+    return 1
+
+
+def add_placement(a: dict, place: dict):
+    """Put an extension on one more phone (or change where it is on that phone), keeping its other phones.
+    Each phone signs in with it on its own, so it allows as many sign-ins as it has phones."""
+    m = _mac_or_none(place.get("mac"))
+    places = [p for p in placements(a) if _mac_or_none(p.get("mac")) != m] + [place]
+    _set_placements(a, places)
+    a["max_signins"] = max(int(a.get("max_signins") or 1), len(places))
+
+
+def _set_placements(a: dict, places: list[dict]):
+    for k in PLACE_KEYS:
+        a.pop(k, None)
+    a.pop("more_phones", None)
+    if places:
+        a.update(places[0])
+    if len(places) > 1:
+        a["more_phones"] = places[1:]
 
 
 def _mac_or_none(text) -> str | None:
@@ -380,7 +443,7 @@ def lines_for(cfg: dict, phone_mac: str) -> list[tuple[int, dict, dict]]:
     for t in cfg.get("targets", []):
         if t.get("type") != "phones":
             continue
-        for a in t.get("accounts", []):
+        for a in (v for acct in t.get("accounts", []) for v in views(acct)):
             try:
                 if a.get("enabled", True) and mac(a.get("mac")) == phone_mac:
                     found.append((a, t))
@@ -563,7 +626,7 @@ class Yealink:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "", wallpaper: str = "") -> str:
+                   name: str = "", wallpaper: str = "", reboot: bool = False) -> str:
         out = ["#!version:1.0.0.1", "## From AthanBox: this phone's AthanBox lines."]
         for line, a, _t in lines:
             n = f"account.{line}"
@@ -653,8 +716,6 @@ class Polycom:
             p += [(f"voIpProt.SIP.alertInfo.{i}.value", value), (f"voIpProt.SIP.alertInfo.{i}.class", "custom1")]
         p += [("se.rt.custom1.name", "AthanBox"), ("se.rt.custom1.type", "answer"), ("se.rt.custom1.ringer", "ringer1"),
               ("call.autoAnswer.micMute", 1),
-              # "Update now" on AthanBox's Phones page (SIP NOTIFY check-sync): download the settings again
-              ("voIpProt.SIP.specialEvent.checkSync.alwaysReboot", 0),
               # Check for changes once a day, so a new password reaches the phone by itself
               ("prov.polling.enabled", 1), ("prov.polling.mode", "rel"), ("prov.polling.period", 86400),
               # behind a router (a phone outside AthanBox's network): keep the way back open
@@ -682,7 +743,7 @@ class Polycom:
 
     @staticmethod
     def phone_file(lines: list[tuple[int, dict, dict]], host: str, port: int, keys: list[tuple[str, str]] = (),
-                   name: str = "", wallpaper: str = "") -> str:
+                   name: str = "", wallpaper: str = "", reboot: bool = False) -> str:
         mac_ = name[:12]
         if name.endswith("-directory.xml"):
             # Speed dials show on the phone's free line keys, and dial on its first line: only when that's AthanBox's
@@ -692,7 +753,10 @@ class Polycom:
             return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!-- From AthanBox: Quran by phone keys -->\n'
                     f"<directory><item_list>{body}</item_list></directory>\n")
         if name.endswith("-athanbox.cfg"):
-            p = []
+            # "Update now" (SIP NOTIFY check-sync): download the settings again without a restart. Polycom has no
+            # "restart now" NOTIFY, so "Reboot and update" first sends this as 1, then a second check-sync restarts it.
+            # It's here, not in athanbox-common.cfg, as only this one phone restarts (and the first file listed wins)
+            p = [("voIpProt.SIP.specialEvent.checkSync.alwaysReboot", 1 if reboot else 0)]
             for line, a, _t in lines:
                 n = f"reg.{line}"
                 label = _v(a.get("name")) or "Azan"
@@ -717,6 +781,35 @@ class Provisioner:
         self.lock = threading.Lock()
         self.failures: dict[str, list[float]] = {}
         self.seen: dict[str, dict] = {}   # mac -> the last download, for the Phones page
+        # "Reboot and update" on a Polycom: mac -> {"until": when it gives up, "sent": when the restarting
+        # check-sync went (0: not yet)}. While it's here the phone's file says to restart on check-sync
+        self.restarts: dict[str, dict] = {}
+
+    def brand_of(self, phone_mac: str, site: str = sites.MAIN) -> str:
+        """The brand of a phone's last download ("Yealink", "Polycom"; "" if it hasn't asked yet)."""
+        with self.lock:
+            return (self.seen.get(f"{site}/{phone_mac}") or {}).get("brand", "")
+
+    def arm_restart(self, phone_mac: str, seconds: float = 300):
+        with self.lock:
+            self.restarts[phone_mac] = {"until": time.time() + seconds, "sent": 0.0}
+
+    def restart_sent(self, phone_mac: str):
+        with self.lock:
+            if phone_mac in self.restarts:
+                self.restarts[phone_mac]["sent"] = time.time()
+
+    def _restarting(self, phone_mac: str, name: str) -> bool:
+        """Whether this phone's file should say to restart on check-sync. Ends when the phone starts again (it
+        asks for its master file after the restarting check-sync went), or after a few minutes."""
+        with self.lock:
+            r = self.restarts.get(phone_mac)
+            if not r:
+                return False
+            if time.time() > r["until"] or (r["sent"] and time.time() - r["sent"] > 2 and name == f"{phone_mac}.cfg"):
+                del self.restarts[phone_mac]
+                return False
+            return True
 
     def _refused(self, ip: str) -> bool:
         now = time.time()
@@ -813,7 +906,8 @@ class Provisioner:
             # from the same link the phone used, so it works from outside the network too
             via = _host_from(host_header) and (host_header or "").strip()
             wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{path[:path.rindex('/') + 1]}athanbox-wallpaper-{size}.jpg"
-        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper).encode(), plain
+        reboot = self._restarting(phone, name)
+        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper, reboot).encode(), plain
 
 
 def _host_from(raw: str) -> str:

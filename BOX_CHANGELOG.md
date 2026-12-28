@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.18.1 - Reboot and update, and one extension on several phones
+
+- **One extension on several phones:** on Phones › Remote provisioning, an extension that's already on one phone can now go on another phone too. Before, it was taken off the first phone ("moves here"). Now it stays on both, can be on a different line on each, and both phones sign in with it and play the azan. The list says "also on …, shared". The extension allows as many sign-ins as it has phones, and saving refuses fewer. Taking one phone off, or removing it, leaves the extension on the others. **Update now** and **Reboot and update** on one phone reach only that phone, but **Test** on one phone rings every phone that shares its extension.
+- **Reboot and update:** Phones › Remote provisioning has a **Reboot and update all** button next to **Update all phones**, and a **Reboot and update** button next to **Update now** on each phone. The phone downloads its settings and restarts, so settings that only show after a restart, such as the wallpaper on Polycom phones, show straight away. You're asked first, because a phone that's restarting is off for about a minute and drops any call it's on, on any line. **Update now** still updates without a restart.
+- **Yealink** restarts as soon as it's asked. **Polycom** has no "restart now" message, so AthanBox asks twice: the first time the phone downloads a setting that says to restart, and the second time it restarts. After it has started again, Update now goes back to updating without a restart.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.18.0 - AthanBox's wallpaper on provisioned phones
 
 - **Phone wallpaper:** Yealink and Poly / Polycom desk phones that set themselves up from **Phones › Remote provisioning** now get AthanBox's wallpaper, the Shahada in white calligraphy on black, made to the size of their screen: 320×240, 480×272, 800×480 or 1024×600. It covers Yealink T46, T48, T54, T57, T58, T29, T33, T44, T52 and VP59, and Poly VVX 400 to 600 series, VVX 1500 and Edge E350 to E550. Phones without a colour screen, models AthanBox doesn't recognise, and cordless bases are left as they are. The phone downloads the picture from its own provisioning link, so it works from outside the network too.

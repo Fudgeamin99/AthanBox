@@ -61,6 +61,20 @@ class Polycom(unittest.TestCase):
         self.assertEqual(p["tcpIpApp.sntp.daylightSavings.start.month"], "3")
         self.assertEqual(p["tcpIpApp.sntp.daylightSavings.stop.month"], "10")
 
+    def test_reboot_and_update(self):
+        pv = provision.Provisioner()
+        fetch = lambda name: pv.handle({"main": cfg()}, f"/provision/{KEY}/polycom/{name}", "192.168.1.50",  # noqa: E731
+                                       "192.168.1.20:8766", "192.168.1.20")[1]
+        flag = lambda: ET.fromstring(fetch(f"{MAC}-athanbox.cfg")).get("voIpProt.SIP.specialEvent.checkSync.alwaysReboot")  # noqa: E731
+        self.assertEqual(flag(), "0")   # Update now: no restart
+        pv.arm_restart(MAC)
+        fetch(f"{MAC}.cfg")             # the first check-sync: the phone downloads its files
+        self.assertEqual(flag(), "1")   # so the second one restarts it
+        pv.restart_sent(MAC)
+        pv.restarts[MAC]["sent"] -= 30  # it restarts, and asks for its master file again
+        fetch(f"{MAC}.cfg")
+        self.assertEqual(flag(), "0")
+
     def test_quran_keys_in_directory(self):
         code, body, _ = get(cfg(), "polycom", f"{MAC}-directory.xml")
         self.assertEqual(code, 200)
@@ -146,6 +160,54 @@ class Wallpaper(unittest.TestCase):
     def test_not_on_cordless_or_unknown_models(self):
         self.assertNotIn("wallpaper", get(cfg(cordless=True), "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
         self.assertNotIn("wallpaper", get(cfg(), "yealink", f"{MAC}.cfg", "")[1].decode())
+
+
+class Sharing(unittest.TestCase):
+    A, B = "805ec0000001", "805ec0000002"
+
+    def base(self):
+        c = {"provisioning": {"enabled": True, "key": KEY}, "targets": []}
+        provision.assign_phone(c, self.A, "Hall", rows=[{"line": 1, "username": "new"}])
+        return c
+
+    def test_one_extension_on_two_phones(self):
+        c = self.base()
+        provision.assign_phone(c, self.B, "Office", rows=[{"line": 2, "username": "101"}])
+        ph = provision.phones(c)
+        self.assertEqual([a["username"] for a in ph[self.A]], ["101"])   # still on the first phone
+        self.assertEqual([a["username"] for a in ph[self.B]], ["101"])   # and on the second
+        self.assertEqual([n for n, _a, _t in provision.lines_for(c, self.A)], [1])
+        self.assertEqual([n for n, _a, _t in provision.lines_for(c, self.B)], [2])
+        acct = c["targets"][0]["accounts"][0]
+        self.assertEqual(acct["max_signins"], 2)
+        provision.check(c)
+        for m, line in ((self.A, 1), (self.B, 2)):
+            body = get(c, "yealink", f"{m}.cfg")[1].decode()
+            self.assertIn(f"account.{line}.user_name = 101", body)
+
+    def test_taking_one_phone_off_keeps_the_other(self):
+        c = self.base()
+        provision.assign_phone(c, self.B, rows=[{"line": 1, "username": "101"}])
+        self.assertEqual(provision.remove_phone(c, self.A), 1)
+        self.assertEqual(list(provision.phones(c)), [self.B])
+        provision.assign_phone(c, self.A, rows=[{"line": 1, "username": "101"}])
+        self.assertEqual(provision.delete_phone(c, self.B), 1)
+        self.assertEqual(list(provision.phones(c)), [self.A])   # the extension stays, for the other phone
+        self.assertEqual(len(c["targets"][0]["accounts"]), 1)
+
+    def test_editing_a_phone_keeps_the_others(self):
+        c = self.base()
+        provision.assign_phone(c, self.B, rows=[{"line": 1, "username": "101"}])
+        provision.assign_phone(c, self.A, rows=[{"line": 3, "username": "101"}])   # moved to line 3 on the first
+        self.assertEqual([n for n, _a, _t in provision.lines_for(c, self.A)], [3])
+        self.assertEqual([n for n, _a, _t in provision.lines_for(c, self.B)], [1])
+
+    def test_too_few_sign_ins(self):
+        c = self.base()
+        provision.assign_phone(c, self.B, rows=[{"line": 1, "username": "101"}])
+        c["targets"][0]["accounts"][0]["max_signins"] = 1
+        with self.assertRaises(ValueError):
+            provision.check(c)
 
 
 class Clock(unittest.TestCase):
