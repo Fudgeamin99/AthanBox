@@ -972,7 +972,7 @@ function toEdit(t){
   e.phones=(t.uris||(k==="direct"&&t.uri?[t.uri]:[])).map(u=>u.replace(/^sip:/,"")).join("\n");
   e.rtp=(t.addresses||(t.address&&k==="rtp"?[t.address]:[])).join("\n");
   e.port=String(t.port||sipPort()); e.accounts=k==="server"?JSON.parse(JSON.stringify(t.accounts||[])).map(a=>({...a, kind:"trunk", dial:a.dial||"", max_signins:String(a.max_signins||1), azan:a.azan!==false})):[];
-  e.desk=k==="phones"?JSON.parse(JSON.stringify(t.accounts||[])).map(a=>({name:a.name||"", username:a.username||"", password:a.password||"", max_signins:String(a.max_signins||1), mac:a.mac||"", line:a.line?String(a.line):"", handset:a.handset?String(a.handset):"", keep_lines:(a.keep_lines||[]).join(", "), phone:a.phone||"", azan:a.azan!==false})):[];
+  e.desk=k==="phones"?JSON.parse(JSON.stringify(t.accounts||[])).map(a=>({name:a.name||"", username:a.username||"", password:a.password||"", max_signins:String(a.max_signins||1), mac:a.mac||"", line:a.line?String(a.line):"", handset:a.handset?String(a.handset):"", keep_lines:(a.keep_lines||[]).join(", "), phone:a.phone||"", azan:a.azan!==false, more_phones:a.more_phones||[]})):[];
   return e;
 }
 function fromEdit(e){
@@ -1007,6 +1007,7 @@ function fromEdit(e){
       if(keep.some(n=>!(n>=1&&n<=16))) throw new Error(`Other lines on the base are line numbers from 1 to 16, such as 1 or 1, 2`);
       if(hs&&keep.length) x.keep_lines=[...new Set(keep)].sort((p,q)=>p-q);
       if(x.mac&&String(a.phone||"").trim()) x.phone=String(a.phone).trim();
+      if(x.mac&&(a.more_phones||[]).length) x.more_phones=a.more_phones;   // the other phones that share it (Remote provisioning)
       return x; });
     if(!accts.length) throw new Error("Add at least one desk phone");
     const seen=new Set();
@@ -1190,13 +1191,13 @@ function provClose(){ PV.modal=false; PV.draft=PV.sel?PV.draft:null; provFill();
 function provBack(){ PV.sel=""; PV.draft=null; provFill(); }
 function provExtOptions(cur){
   const d=PV.draft, mine=new Set(d.rows.map(x=>String(x.username).toLowerCase()));
-  const where={}; for(const r of provRows()) for(const l of r.lines) where[String(l.username).toLowerCase()]=r;
+  const where={}; for(const r of provRows()) for(const l of r.lines) if(r.key!==d.old) (where[String(l.username).toLowerCase()]=where[String(l.username).toLowerCase()]||[]).push(r);
   const desk=provDesk().filter(a=>a.username);
   return `<option value="" ${cur===""?"selected":""}>${d.cordless?"No AthanBox number":"Not AthanBox (left as it is)"}</option>
     <option value="new" ${cur==="new"?"selected":""}>+ New extension</option>
-    ${desk.map(a=>{ const u=String(a.username), on=where[u.toLowerCase()], other=on&&on.key!==d.old;
+    ${desk.map(a=>{ const u=String(a.username), on=where[u.toLowerCase()]||[];
       if(mine.has(u.toLowerCase())&&u.toLowerCase()!==String(cur).toLowerCase()) return "";
-      return `<option value="${esc(u)}" ${u.toLowerCase()===String(cur).toLowerCase()?"selected":""}>${esc(u)}${a.name?" · "+esc(a.name):""}${other?` (on ${esc(on.label||on.mac)}, moves here)`:""}</option>`; }).join("")}`;
+      return `<option value="${esc(u)}" ${u.toLowerCase()===String(cur).toLowerCase()?"selected":""}>${esc(u)}${a.name?" · "+esc(a.name):""}${on.length?` (also on ${on.map(r=>esc(r.label||r.mac)).join(", ")}, shared)`:""}</option>`; }).join("")}`;
 }
 function provDraftHTML(){
   const d=PV.draft, slot=d.cordless?"Handset":"Line", lines={};
@@ -1209,7 +1210,7 @@ function provDraftHTML(){
       <label><input type="radio" name="pd-kind" ${d.cordless?"checked":""} onchange="provKind(true)">Yealink cordless base</label></div>
       ${d.cordless?'<div class="hint" style="margin-top:4px">W60B (up to 8 handsets), W70B (up to 10), W52P, W56P and others. Each AthanBox number rings its own handset only, so that handset picks up the azan by itself.</div>':""}</div>
     <div class="row" style="justify-content:space-between;margin:4px 0 2px"><h3 style="margin:0;font-size:15px">Numbers on this phone</h3><button class="btn small" onclick="provAddRow()">+ Add ${slot.toLowerCase()}</button></div>
-    <div class="hint" style="margin:0 0 6px">Pick an extension for each ${slot.toLowerCase()}. <b>+ New extension</b> makes one with its own number and password.</div>
+    <div class="hint" style="margin:0 0 6px">Pick an extension for each ${slot.toLowerCase()}. <b>+ New extension</b> makes one with its own number and password. An extension that's already on another phone can go on this one too: both phones sign in with it and both play the azan.</div>
     <div class="provline head"><span>${slot}</span><span>AthanBox number (extension)</span><span>Status</span><span></span></div>
     ${d.rows.map((x,i)=>{ const l=lines[String(x.username).toLowerCase()];
       return `<div class="provline"><select aria-label="${slot}" onchange="PV.draft.rows[${i}].n=this.value">${Array.from({length:d.cordless?10:16},(_,j)=>`<option value="${j+1}" ${String(x.n)===String(j+1)?"selected":""}>${slot} ${j+1}</option>`).join("")}</select>
@@ -1352,7 +1353,7 @@ function editorHTML(){
           <div class="field"><label for="dp${i}u">Extension (username)</label><input type="text" id="dp${i}u" data-path="edit.desk.${i}.username" value="${esc(a.username||"")}" spellcheck="false">${loginHint(a.username)}</div>
           <div class="field"><label for="dp${i}p">Password</label><input type="text" id="dp${i}p" data-path="edit.desk.${i}.password" value="${esc(a.password||"")}" spellcheck="false" autocomplete="off"></div>
           <div class="field"><label for="dp${i}m">Sign-ins allowed</label><input type="number" min="1" max="50" id="dp${i}m" data-path="edit.desk.${i}.max_signins" value="${esc(a.max_signins||"1")}"><div class="hint">How many phones can use this extension at once. They all ring for the azan.</div></div></div>
-        ${SESSION.box?`<div class="hint" style="margin-top:8px">${a.mac?`On phone <span class="mono">${esc(a.mac)}</span>${a.phone?" ("+esc(a.phone)+")":""}, ${a.handset?"handset "+esc(a.handset):"line "+esc(a.line||"next free")}. `:""}Which phone and line it's on is set on <button class="linkbtn" onclick="go('provisioning')">Remote provisioning</button>.</div>`:""}</div>`).join("")}
+        ${SESSION.box?`<div class="hint" style="margin-top:8px">${a.mac?`On phone <span class="mono">${esc(a.mac)}</span>${a.phone?" ("+esc(a.phone)+")":""}, ${a.handset?"handset "+esc(a.handset):"line "+esc(a.line||"next free")}${(a.more_phones||[]).length?`, and on ${(a.more_phones||[]).map(p=>`<span class="mono">${esc(p.mac)}</span>`).join(", ")} too`:""}. `:""}Which phone and line it's on is set on <button class="linkbtn" onclick="go('provisioning')">Remote provisioning</button>.</div>`:""}</div>`).join("")}
       <div class="row" style="gap:8px;margin-bottom:6px"><button class="btn small" onclick="editing.desk.push(newDeskPhone());render()">+ Add a desk phone</button></div>
       <div class="hint">For the azan, AthanBox rings every signed-in phone with an auto-answer request, so the phones pick up by themselves and play it on the speaker. Calls into AthanBox are always refused, and repeated wrong passwords are blocked.</div>`;
   }

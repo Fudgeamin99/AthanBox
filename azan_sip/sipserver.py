@@ -439,13 +439,14 @@ class SipServer(threading.Thread):
         quranline.InboundCall(self, req, addr, kind, who.name or who.username, line).start()
 
     # ------------------------------------------------------------ remote provisioning: "Update now"
-    def check_sync(self, usernames: set[str], timeout: float = 4.0, reboot: bool = False) -> list[dict]:
+    def check_sync(self, usernames: set[str], timeout: float = 4.0, reboot: bool = False, pick=None) -> list[dict]:
         """Ask every phone signed in with these accounts to download its settings again (NOTIFY with
         Event: check-sync, which Yealink, Polycom and others understand). One result per sign-in.
         `reboot`: restart while doing it ("Reboot and update"), so settings that only take effect when the phone
-        starts, such as a Polycom's wallpaper, show straight away."""
+        starts, such as a Polycom's wallpaper, show straight away. `pick(binding)`: only the sign-ins it says yes
+        to (one phone of several that share an extension)."""
         jobs = [(self.accounts[u], b) for u, bs in self.active().items() if u in usernames and u in self.accounts
-                for b in bs]
+                for b in bs if pick is None or pick(b)]
 
         def one(job) -> dict:
             acct, b = job

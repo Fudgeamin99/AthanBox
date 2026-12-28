@@ -6,8 +6,9 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.18.1 - Reboot and update on Remote provisioning
+## 0.18.1 - Reboot and update, and one extension on several phones
 
+- **One extension on several phones:** on Phones › Remote provisioning, an extension that's already on one phone can now go on another phone too. Before, it was taken off the first phone ("moves here"). Now it stays on both, can be on a different line on each, and both phones sign in with it and play the azan. The list says "also on …, shared". The extension allows as many sign-ins as it has phones, and saving refuses fewer. Taking one phone off, or removing it, leaves the extension on the others. **Update now** and **Reboot and update** on one phone reach only that phone, but **Test** on one phone rings every phone that shares its extension.
 - **Reboot and update:** Phones › Remote provisioning has a **Reboot and update all** button next to **Update all phones**, and a **Reboot and update** button next to **Update now** on each phone. The phone downloads its settings and restarts, so settings that only show after a restart, such as the wallpaper on Polycom phones, show straight away. You're asked first, because a phone that's restarting is off for about a minute and drops any call it's on, on any line. **Update now** still updates without a restart.
 - **Yealink** restarts as soon as it's asked. **Polycom** has no "restart now" message, so AthanBox asks twice: the first time the phone downloads a setting that says to restart, and the second time it restarts. After it has started again, Update now goes back to updating without a restart.
 - **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
