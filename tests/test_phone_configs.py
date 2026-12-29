@@ -159,5 +159,11 @@ class Download(Base):
         self.assertEqual(self.pv.recent(), [])   # Download config isn't a phone asking
 
 
+class ZeroMac(Base):
+    def test_polycom_any_phone_directory_isnt_a_phone(self):
+        self.assertEqual(self.get(cfg(), "polycom", "000000000000-directory.xml")[0], 404)
+        self.assertEqual(self.pv.recent(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

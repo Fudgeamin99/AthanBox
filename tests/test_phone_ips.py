@@ -2,7 +2,7 @@
 python3 -m unittest discover -s tests"""
 import unittest
 
-from azan_sip.web import phone_addresses
+from azan_sip.web import own_signins, phone_addresses
 
 MAC = "805e0c1340ac"
 
@@ -42,6 +42,38 @@ class PhoneAddresses(unittest.TestCase):
     def test_host_name_contact_and_ipv6(self):
         s = [signin("sip:101@phone.example.com", "[2001:4860::8888]:5060")]
         self.assertEqual(phone_addresses(MAC, s), ("", "2001:4860::8888"))
+
+
+class OwnSignins(unittest.TestCase):
+    """An extension shared by two phones: each sign-in counts for one phone only."""
+    POLY, OTHER = "64167f17966b", "64167f163162"
+
+    def test_phone_that_never_fetched_isnt_signed_in(self):
+        b = signin("sip:103@192.168.0.40:5060", "45.146.61.162:5060", "PolycomVVX-VVX_411-UA/6.4.0.0001")
+        got = own_signins({self.POLY: ["103"], self.OTHER: ["103"]}, {"103": [b]},
+                          {self.POLY: {"ip": "45.146.61.162", "brand": "Polycom", "at": 10}})
+        self.assertEqual(got.get((self.POLY, "103")), [b])
+        self.assertFalse(got.get((self.OTHER, "103")))
+
+    def test_mac_in_user_agent_wins(self):
+        b = signin("sip:105@192.168.0.41", "45.146.61.162:5060", f"Yealink SIP-T54W 96.86 {MAC}")
+        got = own_signins({MAC: ["105"], self.OTHER: ["105"]}, {"105": [b]},
+                          {self.OTHER: {"ip": "45.146.61.162", "brand": "Yealink", "at": 10}})
+        self.assertEqual(got.get((MAC, "105")), [b])
+        self.assertFalse(got.get((self.OTHER, "105")))
+
+    def test_two_sign_ins_two_phones(self):
+        a = signin("sip:103@192.168.0.40", "45.146.61.162:5060", "PolycomVVX-VVX_411-UA/6.4")
+        b = signin("sip:103@192.168.30.2", "45.86.9.97:5060", "PolycomVVX-VVX_411-UA/6.4")
+        got = own_signins({self.POLY: ["103"], self.OTHER: ["103"]}, {"103": [a, b]},
+                          {self.POLY: {"ip": "45.146.61.162", "brand": "Polycom", "at": 10},
+                           self.OTHER: {"ip": "45.86.9.97", "brand": "Polycom", "at": 5}})
+        self.assertEqual(got[(self.POLY, "103")], [a])
+        self.assertEqual(got[(self.OTHER, "103")], [b])
+
+    def test_extension_on_one_phone_keeps_every_sign_in(self):
+        a = signin("sip:101@10.0.0.2", "10.0.0.2:5060")
+        self.assertEqual(own_signins({MAC: ["101"]}, {"101": [a]}, {}), {(MAC, "101"): [a]})
 
 
 if __name__ == "__main__":

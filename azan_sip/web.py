@@ -246,6 +246,50 @@ def phone_addresses(mac: str, signins: list[dict], fetched_from: str = "") -> tu
     return local, public
 
 
+def own_signins(phones: dict[str, list[str]], signed: dict[str, list[dict]], seen: dict[str, dict]) -> dict[tuple[str, str], list[dict]]:
+    """(phone MAC, extension) -> the sign-ins that are that phone's own, for the Phones list. `phones`: MAC -> its
+    extensions (lower case); `signed`: extension -> its sign-ins; `seen`: MAC -> the phone's last download.
+    An extension on one phone: all its sign-ins. An extension shared by several phones: each sign-in goes to one
+    phone at most: the one whose MAC address is in its User-Agent (Yealink), else one that downloaded its settings
+    from the address the sign-in comes from, with the brand the sign-in names. A phone that never downloaded its
+    settings, and isn't named by a sign-in, gets none of a shared extension's sign-ins."""
+    on: dict[str, list[str]] = {}
+    for m, users in phones.items():
+        for u in users:
+            on.setdefault(u, []).append(m)
+    out: dict[tuple[str, str], list[dict]] = {}
+    for u, macs in on.items():
+        ins = signed.get(u, [])
+        if len(macs) == 1:
+            out[(macs[0], u)] = list(ins)
+            continue
+        pairs = []
+        for i, b in enumerate(ins):
+            ua = str(b.get("device") or "")
+            hexua = re.sub(r"[^0-9a-f]", "", ua.lower())
+            named = [m for m in macs if m in hexua]
+            for m in macs:
+                if named:
+                    score = 10 if m in named else 0
+                else:
+                    last = seen.get(m) or {}
+                    fetched = _ip_of(last.get("ip", ""))
+                    if not fetched or _ip_of(b.get("from", "")) != fetched:
+                        continue
+                    score = 2 + (1 if last.get("brand") and last["brand"].lower() in ua.lower() else 0) \
+                        - (1 if last.get("brand") and ua and last["brand"].lower() not in ua.lower() else 0)
+                if score > 0:
+                    pairs.append((-score, -(seen.get(m) or {}).get("at", 0), i, m))
+        used, took = set(), set()
+        for _s, _at, i, m in sorted(pairs):
+            if i in used or m in took:
+                continue
+            used.add(i)
+            took.add(m)
+            out.setdefault((m, u), []).append(ins[i])
+    return out
+
+
 def box_ip() -> str:
     """The address phones and PCs reach this AthanBox on (the one with the default route)."""
     ip = rtp.local_ip_for()
@@ -581,10 +625,14 @@ class Service:
             signed[acct["username"].lower()] = acct.get("signins", [])
         seen = {x["key"]: x for x in provision.PROVISIONER.recent(200, self.code)}
         phones = []
-        for m, accts in provision.phones(self.cfg).items():
+        listed = provision.phones(self.cfg)
+        user = lambda a: str(a.get("username", "")).lower()  # noqa: E731
+        mine = own_signins({m: [user(a) for a in accts] for m, accts in listed.items()}, signed,
+                           {m: {**x, "at": time.time() - x.get("ago", 0)} for m, x in seen.items()})
+        for m, accts in listed.items():
             lines = {a.get("username"): n for n, a, _ in provision.lines_for(self.cfg, m)}
             last = seen.get(m, {})
-            local_ip, public_ip = phone_addresses(m, [s for a in accts for s in signed.get(str(a.get("username", "")).lower(), [])],
+            local_ip, public_ip = phone_addresses(m, [s for a in accts for s in mine.get((m, user(a)), [])],
                                                   last.get("ip", ""))
             phones.append({"mac": provision.pretty(m), "key": m, "fetched": last.get("ago"), "ip": last.get("ip", ""),
                            "local_ip": local_ip, "public_ip": public_ip,
@@ -597,7 +645,7 @@ class Service:
                            "lines": [{"username": a.get("username"), "name": a.get("name", ""),
                                       "line": lines.get(a.get("username")),
                                       "handset": a.get("handset"),
-                                      "signed_in": bool(signed.get(str(a.get("username", "")).lower()))}
+                                      "signed_in": bool(mine.get((m, user(a))))}
                                      for a in sorted(accts, key=lambda a: lines.get(a.get("username")) or 99)]})
         recent = [{**x, **dict(zip(("local_ip", "public_ip"), phone_addresses(x["key"], [], x.get("ip", ""))))}
                   for x in provision.PROVISIONER.recent(site=self.code)]

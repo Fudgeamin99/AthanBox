@@ -948,6 +948,10 @@ class Provisioner:
         if not m:
             return 404, b"Not found", plain   # the other files phones ask for (contacts, -local.cfg, ...)
         phone = m.group(1)
+        if phone == "0" * 12:
+            # Polycom's stand-in for "any phone" (000000000000-directory.xml, asked for when a phone has no file of
+            # its own yet): not a phone of its own, so it isn't put on the Phones list
+            return 404, b"Not found", plain
         lines = lines_for(cfg, phone)
         if record:
             with self.lock:
