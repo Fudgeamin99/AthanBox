@@ -568,6 +568,8 @@ function normalize(c){
   c.crypto.coins = c.crypto.coins || [];
   c.gold = Object.assign({currency:"gbp", karat:22, button:true}, c.gold || {});
   c.calendar = Object.assign({button:true, adjust:0, hide:[]}, c.calendar || {});
+  // the Islamic calendar followed (Box 0.20): Saudi Arabia's, unless Hijri dates were already moved by hand before
+  if(!c.calendar.source) c.calendar.source = +c.calendar.adjust ? "tabular" : "saudi";
   c.quran_line = Object.assign({enabled:true, live_ext:"700", playlist_ext:"701", playlist:[], shuffle:false}, c.quran_line || {});
   c.prayers.enabled = c.prayers.enabled || PRAYERS.slice();
   c.prayers.skip_days = c.prayers.skip_days || [];
@@ -1750,7 +1752,27 @@ function rStart(R){   // the first day in use: the one set here, unless that Ram
   if(R.start && addDays(R.start, +R.days) >= today) return {start:R.start, expected:false};
   return {start: sr ? sr.expected_start : "", expected:true};
 }
-function shiftStart(n){ const R = rset(); CFG.ramadan.start = addDays(rStart(R).start, n); dirty(); render(); }
+function rDays(R, st){   // the calendar knows the month's length (Saudi Arabia, Umm al-Qura); a start set here uses the days set here
+  const sr = (S && S.ramadan) || {};
+  return st.expected && sr.moon && sr.moon.source !== "tabular" && sr.days ? +sr.days : (+R.days === 29 ? 29 : 30);
+}
+function shiftStart(n){ const R = rset(), st = rStart(R); CFG.ramadan.days = rDays(R, st); CFG.ramadan.start = addDays(st.start, n); dirty(); render(); }
+function pinStart(){ const R = rset(), st = rStart(R); if(st.expected) CFG.ramadan.start = st.start; }   // choosing 29 or 30 days fixes the first day too
+function followCalendar(){ CFG.ramadan.start = ""; dirty(); render(); }
+const MOON_SOURCES = {saudi:"Saudi Arabia (moonsighting)", ummalqura:"Umm al-Qura calendar only", tabular:"Arithmetical calendar (before Box 0.20)"};
+function moonNote(m){   // what the Dates card says about where the date comes from
+  m = m || {};
+  if(m.source === "saudi"){
+    const moved = m.ramadan && m.ramadan.moved, when = m.ok ? `Last checked ${new Date(m.ok * 1000).toLocaleString("en-GB", {weekday:"short", hour:"2-digit", minute:"2-digit"})}.` : "Not checked yet.";
+    return `<b>Follows Saudi Arabia by itself.</b> ${moved ? "Saudi Arabia announced a different day from the Umm al-Qura calendar, so this date moved by itself. " : ""}The date comes from the Umm al-Qura calendar, Saudi Arabia's own, and moves by itself when the Supreme Court announces a different sighting. The announcement comes on the evening of the 29th, so the first day is only certain then. AthanBox checks every 30 minutes around the start of each month. ${when}${m.error ? ` <span style="color:var(--bad)">${esc(m.error)}</span>` : ""} <a href="#" onclick="moonCheck();return false">Check now</a>`;
+  }
+  if(m.source === "ummalqura") return "From the Umm al-Qura calendar, without the internet. To follow Saudi Arabia's moonsighting by itself, pick Saudi Arabia under Display › Calendar › Islamic calendar. ";
+  return "This is the expected date from the arithmetical Islamic calendar, which can be a day out. To follow Saudi Arabia's moonsighting by itself, pick Saudi Arabia under Display › Calendar › Islamic calendar. ";
+}
+async function moonCheck(){
+  try{ const r = await api("api/moon/check", {}); if(S && S.ramadan) S.ramadan.moon = r.moon; toast(r.moon.error ? "Couldn't reach AlAdhan" : "Checked: up to date with Saudi Arabia", r.moon.error ? "bad" : "ok"); render(); }
+  catch(e){ toast(e.message, "bad"); }
+}
 function soundOpts(cur, tone=true, none=null){
   const files = (META.audio_files || []).map(f => "audio/" + f);
   let o = (none !== null ? opt("", none, cur) : "") + (tone ? opt("beep", "Beep", cur) + opt("tone", "Chime", cur) : "");
@@ -1763,7 +1785,7 @@ function testSound(v, label){
   test(v === "tone" || v === "beep" ? {source:v, label} : {source:"file:" + v.replace(/^audio\//, ""), seconds:"default", label});
 }
 function pageRamadan(){
-  const R = rset(), st = rStart(R), days = +R.days === 29 ? 29 : 30, sr = (S && S.ramadan) || {};
+  const R = rset(), st = rStart(R), days = rDays(R, st), sr = (S && S.ramadan) || {};
   const r = (name, path, v, cur, label, kind) => `<label><input type="radio" name="${name}" data-path="${path}" value="${v}" ${kind?`data-kind="${kind}"`:""} data-rerender ${String(cur)===String(v)?"checked":""}>${label}</label>`;
   const num = (path, v, label, w=64) => `<input type="number" min="0" max="240" data-path="${path}" data-kind="int" value="${esc(v)}" aria-label="${label}" style="width:${w}px">`;
   const sel = (path, v, label, tone=true, none=null) => `<select data-path="${path}" aria-label="${label}" style="width:auto;max-width:240px">${soundOpts(v, tone, none)}</select>`;
@@ -1780,9 +1802,9 @@ function pageRamadan(){
   <div class="card"><h2>Dates</h2>
     <div class="row" style="gap:18px 28px;align-items:flex-end">
       <div class="field" style="margin:0"><label for="rm-start">First day of Ramadan</label><input type="date" id="rm-start" data-path="ramadan.start" data-rerender value="${esc(st.start)}" style="width:auto"></div>
-      <div class="field" style="margin:0"><label>Number of days</label><div class="seg">${r("rdays","ramadan.days",29,days,"29 days","int")}${r("rdays","ramadan.days",30,days,"30 days","int")}</div></div>
-      <div class="row" style="gap:8px"><button class="btn" onclick="shiftStart(-1)">Start a day earlier</button><button class="btn" onclick="shiftStart(1)">Start a day later</button></div></div>
-    <p class="muted" style="margin:12px 0 0;font-size:13px">${st.expected ? "This is the expected date from the Islamic calendar. " : "Set here. "}Change it when your masjid announces the moonsighting; every screen and phone follows.</p></div>
+      <div class="field" style="margin:0"><label>Number of days</label><div class="seg" onchange="pinStart()">${r("rdays","ramadan.days",29,days,"29 days","int")}${r("rdays","ramadan.days",30,days,"30 days","int")}</div></div>
+      <div class="row" style="gap:8px"><button class="btn" onclick="shiftStart(-1)">Start a day earlier</button><button class="btn" onclick="shiftStart(1)">Start a day later</button>${st.expected ? "" : `<button class="btn" onclick="followCalendar()">${(sr.moon || {}).source === "saudi" ? "Follow Saudi Arabia again" : "Use the calendar's date"}</button>`}</div></div>
+    <p class="muted" style="margin:12px 0 0;font-size:13px">${st.expected ? moonNote(sr.moon) + ((sr.moon || {}).source === "saudi" ? "<br>If your masjid follows another announcement, set the first day here and it stays as you set it." : "Change it when your masjid announces the moonsighting; every screen and phone follows.") : "Set here, so it no longer moves by itself. Every screen and phone follows it."}</p></div>
 
   <div class="card"><h2>On the phones</h2><p class="muted" style="margin:-6px 0 4px;font-size:13px">Extra sounds during Ramadan, on top of the five azans.</p>
     ${row(`Last ${esc(R.suhoor_minutes)} minutes warning`, "Beeps before Fajr starts, so everyone knows Suhoor is in its last minutes and can finish eating. Also sets the Sehri time on the display and timetable.",
@@ -2058,12 +2080,14 @@ function goldCardHTML(){
 function calendarCardHTML(){
   const C = CFG.calendar, hide = C.hide || [];
   const adj = [-2, -1, 0, 1, 2].map(n => opt(n, n === 0 ? "As calculated" : `${Math.abs(n)} day${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "ahead" : "back"}`, C.adjust || 0)).join("");
+  const src = Object.entries(MOON_SOURCES).map(([k, v]) => opt(k, v, C.source || "saudi")).join("");
   const pill = h => `<label class="pill" style="cursor:pointer"><input type="checkbox" data-path="calendar.hide" data-kind="hide" value="${esc(h.id)}" ${hide.includes(h.id) ? "" : "checked"}> ${esc(h.name)} <span class="muted">· ${esc(h.hijri)}</span></label>`;
   const all = META.calendar_holidays || [], hols = all.filter(h => !h.disputed).map(pill).join(""), other = all.filter(h => h.disputed).map(pill).join("");
   return `<div class="card" id="calcard"><h2>Calendar</h2>
-    <p class="muted" style="margin-top:0">This month with each day's Western and Islamic (Hijri) date, and the special days of the year ahead from the Quran and the sunnah, with the days until each, in Makkah live's place next to the prayer times. Press <b>Calendar</b> on a screen to show it. The Hijri dates come from the Islamic calendar AthanBox uses for Ramadan, and need no internet. When you set the first day of Ramadan on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.</p>
+    <p class="muted" style="margin-top:0">This month with each day's Western and Islamic (Hijri) date, and the special days of the year ahead from the Quran and the sunnah, with the days until each, in Makkah live's place next to the prayer times. Press <b>Calendar</b> on a screen to show it. The Hijri dates come from the same Islamic calendar as Ramadan. When you set the first day of Ramadan on the Ramadan page, Ramadan, Laylat al-Qadr and Eid al-Fitr follow it.</p>
     <div class="toggle-row"><div><div class="t">Calendar button on screens</div><div class="d">Turn it off to take the Calendar button off every screen.</div></div>${sw("calendar.button", C.button !== false)}</div>
-    <div class="grid2" style="margin-top:12px"><div class="field"><label for="h-adj">Hijri dates</label><select id="h-adj" data-path="calendar.adjust" data-kind="int">${adj}</select><div class="hint">If the month was sighted a day earlier than the calendar, choose 1 day ahead; a day later, 1 day back.</div></div></div>
+    <div class="grid2" style="margin-top:12px"><div class="field"><label for="h-src">Islamic calendar</label><select id="h-src" data-path="calendar.source" data-rerender>${src}</select><div class="hint">${C.source === "ummalqura" ? "Saudi Arabia's Umm al-Qura calendar, built in. It doesn't follow the moonsighting." : C.source === "tabular" ? "The arithmetical calendar AthanBox used before. It can be a day out from Saudi Arabia." : "Saudi Arabia's Umm al-Qura calendar, moved by itself when Saudi Arabia's Supreme Court announces a sighting on another day, for Ramadan, Eid and every other month. Needs the internet to hear about a sighting; without it, Umm al-Qura."}</div></div>
+      <div class="field"><label for="h-adj">Hijri dates</label><select id="h-adj" data-path="calendar.adjust" data-kind="int">${adj}</select><div class="hint">If your masjid's month was sighted a day earlier than the calendar, choose 1 day ahead; a day later, 1 day back. Leave it on As calculated to follow the calendar above.</div></div></div>
     <div class="field"><label>From the Quran and the authentic sunnah</label><div class="row" style="gap:8px;flex-wrap:wrap">${hols}</div></div>
     <div class="field"><label>Kept by some masjids</label><div class="row" style="gap:8px;flex-wrap:wrap">${other}</div><div class="hint">These have no set observance in the Quran or the authentic sunnah that scholars agree on. Turn off any your masjid doesn't keep.</div></div></div>`;
 }

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time as dtime, timedelta
 from pathlib import Path
 
-from . import audio, ramadan, rtp, sipserver
+from . import audio, holidays, ramadan, rtp, sipserver
 from .praytimes import PrayerTimes, Settings
 from .sip import SipCall, SipTarget
 
@@ -215,7 +215,8 @@ class AzanApp:
                 raise ValueError("Jumu'ah time must be HH:MM")
 
         # Ramadan: dates, extra sounds and the Isha time during the month
-        self.ramadan = ramadan.Ramadan(self.cfg.get("ramadan"))
+        cal = holidays.clean(self.cfg.get("calendar"))   # the Islamic calendar the box follows
+        self.ramadan = ramadan.Ramadan(self.cfg.get("ramadan"), cal["source"], cal["adjust"])
         r = self.ramadan.s
         for k in ("qiyam_time", "isha_time", "eid_prayer1", "eid_prayer2"):
             if r.get(k) and not ramadan.parse_time(str(r[k])):

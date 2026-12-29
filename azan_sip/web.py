@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, gold, holidays, hostvol, kids, live, look, phoneconfigs, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, gold, hijri, holidays, hostvol, kids, live, look, phoneconfigs, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -1201,9 +1201,25 @@ class Service:
         start, n, expected = r.period(today)
         return {"mode": r.mode, "fasting": r.fasting(today), "day": r.day_number(today) if r.fasting(today) else None,
                 "start": start.isoformat(), "days": n, "expected": expected,
-                "expected_start": ramadan.expected_start(today, n).isoformat(),
+                "expected_start": ramadan.expected_start(today, n, r.source, r.adjust).isoformat(),
+                "moon": self.moon_status(),
                 "eid": (start + timedelta(days=n)).isoformat(), "hijri_year": r.hijri_year(today),
                 "today": today.isoformat()}
+
+    def moon_status(self) -> dict:
+        """The Islamic calendar this site follows and, following Saudi Arabia, what AthanBox last heard
+        (hijri.py): for the Ramadan page and the Calendar card."""
+        source = holidays.clean(self.cfg.get("calendar"))["source"]
+        moon = hijri.SIGHTING
+        if moon is None:
+            return {"source": source}
+        return moon.status(source)
+
+    def follows_saudi(self) -> bool:
+        """Whether any site follows Saudi Arabia's moonsighting (so AthanBox asks AlAdhan)."""
+        root = self._prov_root
+        svcs = [root] + (root.sites.all_services() if root.sites else [])
+        return any(holidays.clean(x.cfg.get("calendar"))["source"] == "saudi" for x in svcs)
 
     def ramadan_timetable(self) -> str:
         """A printable A4 timetable for the month: Sehri, the five prayers and Iftar for every day."""
@@ -2168,6 +2184,12 @@ class Handler(BaseHTTPRequestHandler):
                 svc.apply(cfg, save=True)
                 log.info("%s azan %s", req["prayer"].title(), "on" if req.get("enabled") else "off")
                 return self._json({"ok": True})
+            if p == "/api/moon/check":   # the Ramadan page's "Check now": ask about Saudi Arabia's announcements
+                moon = hijri.SIGHTING
+                if moon is None:
+                    raise ValueError("The moonsighting check isn't running")
+                moon.check()
+                return self._json({"ok": True, "moon": svc.moon_status()})
             if p == "/api/update/check":
                 svc.check_updates()
                 return self._json({"ok": True, **svc.update_status()})
@@ -2317,6 +2339,10 @@ def serve(config_path: str | Path = "config.toml", open_browser: bool = True, ve
             log.warning("Could not open port 80 (%s) - the panel is on port %d only", exc, port)
         log.info("AthanBox mode: control panel open to the network, password needed to change settings")
     svc.sites = sites.Sites(svc, svc.make_site)   # Group: the other sites, each with its own settings
+    # Saudi Arabia's moonsighting announcements, for every site that follows them (hijri.py)
+    hijri.SIGHTING = hijri.Sighting(svc.base, wanted=svc.follows_saudi,
+                                    today=lambda: svc.app.now().date() if svc.app else date.today())
+    threading.Thread(target=hijri.SIGHTING.run_forever, name="moon-sighting", daemon=True).start()
     log.info("AthanBox %s - control panel at %s", VERSION, url)
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

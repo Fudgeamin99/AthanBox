@@ -1,22 +1,23 @@
 """Ramadan mode: the dates of the month, its extra sounds and what the display shows.
 
 Settings live in config.toml under [ramadan] (flat keys, see DEFAULTS). Ramadan starts on the
-expected date from the tabular Islamic calendar unless the masjid sets the first day itself
-after the moonsighting.
+date of the Islamic calendar the box follows (hijri.py: Saudi Arabia's, to start with, which follows
+the Supreme Court's moonsighting announcements by itself) unless the masjid sets the first day itself.
 """
 from __future__ import annotations
 
-import math
 import re
 from datetime import date, timedelta
+
+from . import hijri
 
 MODES = ("auto", "on", "off")
 ISHA_MODES = ("calc", "fixed", "after")
 
 DEFAULTS = {
     "mode": "auto",               # auto: on for the dates below · on: on now · off
-    "start": "",                  # first day of Ramadan, YYYY-MM-DD (empty: the expected date)
-    "days": 30,                   # 29 or 30
+    "start": "",                  # first day of Ramadan, YYYY-MM-DD (empty: the calendar's date)
+    "days": 30,                   # 29 or 30, with the start set here (or with the tabular calendar)
     # The last minutes of Suhoor: a warning beep this many minutes before Fajr, which is also the
     # Sehri time on the display and timetable. ("suhoor_sound" was its sound up to Box 0.17.0.)
     "suhoor_on": True, "suhoor_minutes": 10, "suhoor_warning_sound": "beep",
@@ -51,36 +52,27 @@ def parse_time(s: str):
 
 
 # ------------------------------------------------------------------ calendar
-# The tabular (arithmetical) Islamic calendar. It can differ from the moonsighting by a day,
-# which is why the first day can be set in the control panel.
-def islamic_to_jd(y: int, m: int, d: int) -> float:
-    return d + math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + (3 + 11 * y) // 30 + 1948439.5 - 1
+# The Islamic calendar itself is in hijri.py: Saudi Arabia's (Umm al-Qura, moved after the Supreme Court's
+# announcements) unless the masjid picked another on the Display page. The tabular calendar's names are kept
+# here for the code that used them.
+islamic_to_jd, to_jd, from_jd, to_islamic = hijri.islamic_to_jd, hijri.to_jd, hijri.from_jd, hijri.tabular_to_islamic
 
 
-def to_jd(day: date) -> float:
-    return day.toordinal() + 1721424.5
-
-
-def from_jd(jd: float) -> date:
-    return date.fromordinal(int(math.floor(jd - 1721424.5 + 0.5)))
-
-
-def to_islamic(day: date) -> tuple[int, int, int]:
-    jd = math.floor(to_jd(day)) + 0.5
-    y = math.floor((30 * (jd - 1948439.5) + 10646) / 10631)
-    m = min(12, math.ceil((jd - (29 + islamic_to_jd(y, 1, 1))) / 29.5) + 1)
-    d = int(jd - islamic_to_jd(y, m, 1)) + 1
-    return int(y), int(m), d
-
-
-def expected_start(today: date, days: int = 30) -> date:
-    """The first day of the Ramadan that hasn't finished yet (its Eid day counts as not finished)."""
-    y = to_islamic(today)[0]
+def expected_period(today: date, days: int = 30, source: str = hijri.DEFAULT_SOURCE, adjust: int = 0) -> tuple[date, int]:
+    """The first day and the number of days of the Ramadan that hasn't finished yet (its Eid day counts as
+    not finished). The tabular calendar takes the masjid's 29 or 30 days; the others know the month's length.
+    adjust: the days the Display page moves every Hijri date (+1: a day ahead, so Ramadan starts a day sooner)."""
+    y = hijri.to_hijri(today + timedelta(days=adjust), source)[0]
     for yy in (y - 1, y, y + 1, y + 2):
-        start = from_jd(islamic_to_jd(yy, 9, 1))
-        if start + timedelta(days=days) >= today:
-            return start
-    return from_jd(islamic_to_jd(y + 1, 9, 1))
+        start = hijri.to_gregorian(yy, 9, 1, source) - timedelta(days=adjust)
+        n = days if source == "tabular" else hijri.month_days(yy, 9, source)
+        if start + timedelta(days=n) >= today:
+            return start, n
+    return hijri.to_gregorian(y + 1, 9, 1, source) - timedelta(days=adjust), days
+
+
+def expected_start(today: date, days: int = 30, source: str = hijri.DEFAULT_SOURCE, adjust: int = 0) -> date:
+    return expected_period(today, days, source, adjust)[0]
 
 
 # ------------------------------------------------------------------ settings
@@ -133,8 +125,12 @@ def check(section: dict | None):
 class Ramadan:
     """Answers "is this a fasting day?", "which day of Ramadan?" and so on for a date."""
 
-    def __init__(self, section: dict | None):
+    def __init__(self, section: dict | None, source: str = hijri.DEFAULT_SOURCE, adjust: int = 0):
+        """source and adjust: the Islamic calendar the box follows and the days its dates are moved
+        ([calendar] on the Display page)."""
         self.s = settings(section)
+        self.source = source if source in hijri.SOURCES else hijri.DEFAULT_SOURCE
+        self.adjust = adjust
         self.mode = self.s["mode"] if self.s["mode"] in MODES else "auto"
         self.days = 29 if int(self.s.get("days") or 30) == 29 else 30
         try:
@@ -149,10 +145,13 @@ class Ramadan:
             return int(DEFAULTS[key])
 
     def period(self, today: date) -> tuple[date, int, bool]:
-        """(first day, number of days, expected) of the Ramadan that hasn't finished by `today`."""
+        """(first day, number of days, expected) of the Ramadan that hasn't finished by `today`. expected:
+        from the calendar (which, following Saudi Arabia, moves by itself after the moonsighting) rather than
+        set by the masjid."""
         if self.start_set and self.start_set + timedelta(days=self.days) >= today:
             return self.start_set, self.days, False
-        return expected_start(today, self.days), self.days, True
+        start, n = expected_period(today, self.days, self.source, self.adjust)
+        return start, n, True
 
     def day_number(self, day: date) -> int | None:
         start, n, _ = self.period(day)
@@ -172,7 +171,7 @@ class Ramadan:
 
     def hijri_year(self, day: date) -> int:
         start, _, _ = self.period(day)
-        return to_islamic(start + timedelta(days=10))[0]
+        return hijri.to_hijri(start + timedelta(days=10), self.source)[0]
 
     def hijri(self, day: date) -> str | None:
         k = self.day_number(day)

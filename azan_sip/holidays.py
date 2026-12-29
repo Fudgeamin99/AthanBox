@@ -1,10 +1,11 @@
 """The Calendar view on the prayer-times screen: a month with its Western (Gregorian) and Islamic
 (Hijri) dates side by side, and the Islamic holidays of the year ahead.
 
-The Hijri dates come from the tabular Islamic calendar (ramadan.py), the same one AthanBox already
-uses for Ramadan. It can be a day out from the moonsighting, so the Display page can move every Hijri
+The Hijri dates come from the Islamic calendar the box follows (hijri.py), the same one as Ramadan:
+Saudi Arabia's to start with (Umm al-Qura, moved by itself after the Supreme Court's moonsighting
+announcements), or Umm al-Qura only, or the tabular calendar. The Display page can also move every Hijri
 date by up to 2 days. When the masjid set the first day of Ramadan itself (the Ramadan page), the first
-of Ramadan, Laylat al-Qadr and Eid al-Fitr follow that date. Nothing here needs the internet.
+of Ramadan, Laylat al-Qadr and Eid al-Fitr follow that date.
 Settings live in config.toml under [calendar]: see DEFAULT.
 """
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 import calendar as _cal
 from datetime import date, timedelta
 
+from . import hijri as islamic
 from . import ramadan
 
 MONTHS = ("Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah",
@@ -61,31 +63,34 @@ def sunnah_fast(m: int, d: int) -> str | None:
     return None
 MAX_ADJUST = 2
 AHEAD_DAYS = 366                 # the list shows the holidays of the year ahead
-DEFAULT = {"button": True, "adjust": 0, "hide": []}
+DEFAULT = {"button": True, "source": islamic.DEFAULT_SOURCE, "adjust": 0, "hide": []}
 
 
 def clean(cfg: dict | None) -> dict:
-    """The [calendar] settings, checked: whether screens show the Calendar button, how many days the
-    Hijri dates move (-2 to 2), and the holidays the masjid leaves out."""
+    """The [calendar] settings, checked: whether screens show the Calendar button, the Islamic calendar
+    followed (hijri.SOURCES), how many days the Hijri dates move (-2 to 2), and the holidays the masjid
+    leaves out."""
     c = cfg if isinstance(cfg, dict) else {}
     try:
         adj = int(c.get("adjust", 0))
     except (TypeError, ValueError):
         adj = 0
     hide = c.get("hide") if isinstance(c.get("hide"), list) else []
+    adj = max(-MAX_ADJUST, min(MAX_ADJUST, adj))
     return {"button": c.get("button", True) is not False,
-            "adjust": max(-MAX_ADJUST, min(MAX_ADJUST, adj)),
+            "source": islamic.clean_source(c.get("source"), adj),
+            "adjust": adj,
             "hide": [h for h in IDS if h in {str(x) for x in hide}]}
 
 
-def hijri(day: date, adjust: int = 0) -> tuple[int, int, int]:
-    """(year, month, day) in the Islamic calendar. adjust moves it: +1 means the Hijri date is a day
-    ahead of the tabular calendar (the month was sighted a day earlier)."""
-    return ramadan.to_islamic(day + timedelta(days=adjust))
+def hijri(day: date, adjust: int = 0, source: str = islamic.DEFAULT_SOURCE) -> tuple[int, int, int]:
+    """(year, month, day) in the Islamic calendar `source`. adjust moves it: +1 means the Hijri date is a
+    day ahead of the calendar (the month was sighted a day earlier)."""
+    return islamic.to_hijri(day + timedelta(days=adjust), source)
 
 
-def gregorian(y: int, m: int, d: int, adjust: int = 0) -> date:
-    return ramadan.from_jd(ramadan.islamic_to_jd(y, m, d)) - timedelta(days=adjust)
+def gregorian(y: int, m: int, d: int, adjust: int = 0, source: str = islamic.DEFAULT_SOURCE) -> date:
+    return islamic.to_gregorian(y, m, d, source) - timedelta(days=adjust)
 
 
 def hijri_text(h: tuple[int, int, int]) -> str:
@@ -95,22 +100,22 @@ def hijri_text(h: tuple[int, int, int]) -> str:
 def holidays_between(start: date, end: date, cfg: dict | None = None, ram: ramadan.Ramadan | None = None) -> list[dict]:
     """The holidays from start to end (both included), in date order."""
     c = clean(cfg)
-    adj, hide = c["adjust"], set(c["hide"])
-    y0, y1 = hijri(start, adj)[0], hijri(end, adj)[0]
+    adj, src, hide = c["adjust"], c["source"], set(c["hide"])
+    y0, y1 = hijri(start, adj, src)[0], hijri(end, adj, src)[0]
     out = []
     for y in range(y0 - 1, y1 + 1):
         # The masjid's own first day of Ramadan, for that year's Ramadan, Laylat al-Qadr and Eid al-Fitr
         own = None
-        if ram is not None and ram.start_set and abs((ram.start_set - gregorian(y, 9, 1, adj)).days) <= 5:
+        if ram is not None and ram.start_set and abs((ram.start_set - gregorian(y, 9, 1, adj, src)).days) <= 5:
             own = ram.start_set
         for hid, name, ar, m, d, night in HOLIDAYS:
             if hid in hide:
                 continue
-            g = gregorian(y, m, d, adj)
+            g = gregorian(y, m, d, adj, src)
             if own is not None and hid in ("ramadan", "last_ten", "qadr"):
                 g = own + timedelta(days=d - 1)
-            elif hid == "eid_fitr" and ram is not None:   # after the 29 or 30 days set on the Ramadan page
-                g = (own or gregorian(y, 9, 1, adj)) + timedelta(days=ram.days)
+            elif hid == "eid_fitr" and ram is not None and (own or src == "tabular"):   # after the 29 or 30 days set on the Ramadan page
+                g = (own or gregorian(y, 9, 1, adj, src)) + timedelta(days=ram.days)
             if not start <= g <= end:
                 continue
             out.append({"id": hid, "name": name, "ar": ar, "date": g.isoformat(),
@@ -123,19 +128,19 @@ def holidays_between(start: date, end: date, cfg: dict | None = None, ram: ramad
 def month_grid(year: int, month: int, today: date, cfg: dict | None = None, ram: ramadan.Ramadan | None = None) -> dict:
     """One Gregorian month, as weeks starting on Monday, with each day's Hijri date and holiday."""
     c = clean(cfg)
-    adj = c["adjust"]
+    adj, src = c["adjust"], c["source"]
     first = date(year, month, 1)
     last = date(year, month, _cal.monthrange(year, month)[1])
     marks = {h["date"]: h for h in holidays_between(first, last, cfg, ram)}
     days = []
     for n in range(last.day):
         g = first + timedelta(days=n)
-        h = hijri(g, adj)
+        h = hijri(g, adj, src)
         hol = marks.get(g.isoformat())
         days.append({"d": g.day, "date": g.isoformat(), "hd": h[2], "hm": h[1], "hy": h[0],
                      "today": g == today, "friday": g.weekday() == 4, "fast": sunnah_fast(h[1], h[2]),
                      "holiday": hol and {"id": hol["id"], "name": hol["name"]}})
-    h0, h1 = hijri(first, adj), hijri(last, adj)
+    h0, h1 = hijri(first, adj, src), hijri(last, adj, src)
     span = [MONTHS[h0[1] - 1]] + ([MONTHS[h1[1] - 1]] if h1[1] != h0[1] else [])
     span_ar = [MONTHS_AR[h0[1] - 1]] + ([MONTHS_AR[h1[1] - 1]] if h1[1] != h0[1] else [])
     return {"year": year, "month": month, "title": f"{first:%B} {year}",
@@ -151,11 +156,11 @@ def view(today: date, cfg: dict | None = None, ram: ramadan.Ramadan | None = Non
     c = clean(cfg)
     offset = max(-24, min(24, int(offset)))
     y, m = divmod(today.year * 12 + today.month - 1 + offset, 12)
-    h = hijri(today, c["adjust"])
+    h = hijri(today, c["adjust"], c["source"])
     ahead = holidays_between(today, today + timedelta(days=AHEAD_DAYS), cfg, ram)
     for x in ahead:
         x["days"] = (date.fromisoformat(x["date"]) - today).days
     return {"today": today.isoformat(), "today_text": f"{today:%A} {today.day} {today:%B %Y}",
             "hijri": hijri_text(h), "hijri_ar": f"{h[2]} {MONTHS_AR[h[1] - 1]} {h[0]}",
-            "adjust": c["adjust"], "offset": offset,
+            "adjust": c["adjust"], "source": c["source"], "offset": offset,
             "month": month_grid(y, m + 1, today, cfg, ram), "upcoming": ahead}
