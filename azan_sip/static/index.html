@@ -1160,7 +1160,7 @@ function provHowHTML(P){
       <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), AthanBox's <b>wallpaper</b> (or a picture of your own, under Link settings) on desk phones with a colour screen, <b>Quran keys</b> on desk phones (on Polycom only when AthanBox's line is line 1, as Polycom speed dials use the first line), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away; <b>Reboot and update</b> also restarts it, for settings that only show after a restart, such as a Polycom's wallpaper. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
 }
 // Phone wallpaper: AthanBox's own (the default) or a picture of your own, made here at each phone screen size.
-// mac "": the picture for every phone (Link settings); a phone's key: that phone's own (its panel), else it gets the one for every phone
+// mac "": the default wallpaper (Link settings: your picture, else AthanBox's); a phone's key: that phone's own (its panel), else it gets the default
 const WP_SIZES=[[320,240],[480,272],[800,480],[1024,600]];
 let WP_DRAFT=null;   // a chosen picture not sent yet: {mac, name, img, fit, images}
 function provWallpaperHTML(P, mac=""){
@@ -1168,7 +1168,7 @@ function provWallpaperHTML(P, mac=""){
   const box="border-radius:6px;border:1px solid var(--line);background:#000;display:block", q=one?`&mac=${encodeURIComponent(mac)}`:"";
   const file=`<input type="file" id="prov-wpfile-${esc(mac||"all")}" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" style="display:none" onchange="provWallpaperLoad(this,'${esc(mac)}')">`;
   if(WP_DRAFT && WP_DRAFT.mac===mac) return `<div class="card" style="margin:0 0 14px;padding:14px 16px;box-shadow:none;border:1px solid var(--line)">
-      <div style="font-size:14px;margin-bottom:10px"><b>New wallpaper${one?" for this phone":""}</b> · <span class="mono" style="font-size:13px;overflow-wrap:anywhere">${esc(WP_DRAFT.name)}</span></div>
+      <div style="font-size:14px;margin-bottom:10px"><b>${one?"New wallpaper for this phone":"New default wallpaper"}</b> · <span class="mono" style="font-size:13px;overflow-wrap:anywhere">${esc(WP_DRAFT.name)}</span></div>
       <div class="row" style="gap:14px;align-items:flex-end">
         <div><img src="${WP_DRAFT.images["480x272"]}" width="240" height="136" style="${box}" alt="The new wallpaper on a wide phone screen"><div class="hint">Wide screens (Yealink T54, T46, Poly VVX 600)</div></div>
         <div><img src="${WP_DRAFT.images["320x240"]}" width="160" height="120" style="${box}" alt="The new wallpaper on a smaller phone screen"><div class="hint">Smaller screens (Yealink T33, Poly VVX 400)</div></div></div>
@@ -1176,17 +1176,17 @@ function provWallpaperHTML(P, mac=""){
           <option value="fill" ${WP_DRAFT.fit==="fill"?"selected":""}>Fill the screen (cuts off the edges)</option>
           <option value="fit" ${WP_DRAFT.fit==="fit"?"selected":""}>Show the whole picture (black bars)</option></select>
         <button class="btn small primary" onclick="provWallpaperSave()">${one?"Send to this phone":"Send to the phones"}</button><button class="btn small" onclick="WP_DRAFT=null;provWallRedraw()">Cancel</button></div>${file}</div>`;
-  const what=own?`<b>${one?"This phone's own picture":"Your own picture"}</b> <span class="muted">· ${esc(own.name||"")}${own.name?" · ":""}chosen ${provAgo(own.ago)}</span>`
-    :one?`<b>The wallpaper for every phone</b> <span class="muted">· ${P.wallpaper===false?"switched off under Link settings":P.own_wallpaper?"your picture, from Link settings":"AthanBox's wallpaper"}</span>`
-    :`<b>AthanBox's wallpaper</b> <span class="muted">· the default</span>`;
-  const back=own?`<button class="btn small" onclick="provWallpaperReset('${esc(mac)}')">${one?"Use the wallpaper for every phone":"Back to AthanBox's wallpaper"}</button>`:"";
+  const what=own?`<b>${one?"This phone's own picture":"Default wallpaper: your picture"}</b> <span class="muted">· ${esc(own.name||"")}${own.name?" · ":""}chosen ${provAgo(own.ago)}</span>`
+    :one?`<b>The default wallpaper</b> <span class="muted">· ${P.wallpaper===false?"switched off under Link settings":P.own_wallpaper?"your picture, chosen under Link settings":"AthanBox's wallpaper"}</span>`
+    :`<b>Default wallpaper: AthanBox's</b> <span class="muted">· the Shahada, white on black</span>`;
+  const back=own?`<button class="btn small" onclick="provWallpaperReset('${esc(mac)}')">${one?"Use the default wallpaper":"Make AthanBox's wallpaper the default"}</button>`:"";
   const hint=one?(P.wallpaper===false?"Phone wallpaper is switched off under Link settings, so no phone gets a wallpaper until it's on again."
-      :own?"Only this phone gets it. The other phones keep the wallpaper for every phone.":"Choose a picture for this phone only. Until you do, it gets the wallpaper for every phone.")
-    :`A JPG or PNG. AthanBox makes it the size of each phone's screen. ${own?"":"Until you choose one, the phones keep AthanBox's wallpaper."} A phone can also have a picture of its own: open it in the list.`;
+      :own?"Only this phone gets it. The other phones get the default wallpaper.":"Choose a picture for this phone only. Until you do, it gets the default wallpaper, set under Link settings.")
+    :`The wallpaper every phone gets, unless it has a picture of its own (open it in the list). ${own?"":"Choose a picture to make it the default instead of AthanBox's."} A JPG or PNG: AthanBox makes it the size of each phone's screen.`;
   return `<div class="row" style="gap:14px;margin:0 0 14px;align-items:center">
       <img src="api/provisioning/wallpaper.jpg?size=480x272${q}&v=${own?own.id:P.own_wallpaper?P.own_wallpaper.id:"athanbox"}" width="${one?192:240}" height="${one?109:136}" style="${box}" alt="${one?"This phone's wallpaper now":"The phones' wallpaper now"}">
       <div style="flex:1;min-width:220px"><div style="font-size:14px">${what}</div>
-        <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" onclick="provWallpaperPick('${esc(mac)}')">${one&&!own?"Choose a picture for this phone":"Choose a picture"}</button>${back}</div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" onclick="provWallpaperPick('${esc(mac)}')">${one&&!own?"Choose a picture for this phone":one?"Choose a picture":"Choose a default picture"}</button>${back}</div>
         <div class="hint" style="margin-top:6px">${hint}</div></div>${file}</div>`;
 }
 function provPhoneWallpaperHTML(r){
@@ -1229,13 +1229,13 @@ async function provWallpaperAfter(r, what, mac){
 async function provWallpaperSave(){
   if(!WP_DRAFT) return;
   await act(async()=>{ const d=WP_DRAFT, r=await api("api/provisioning/wallpaper", {mac:d.mac, name:d.name, fit:d.fit, images:d.images}); WP_DRAFT=null;
-    await provWallpaperAfter(r, d.mac?"This phone's wallpaper is now your picture.":"The phones' wallpaper is now your picture.", d.mac); });
+    await provWallpaperAfter(r, d.mac?"This phone's wallpaper is now your picture.":"Your picture is now the default wallpaper.", d.mac); });
 }
 async function provWallpaperReset(mac){
-  if(!confirm(mac?"Give this phone the wallpaper for every phone again? Its own picture is removed from AthanBox."
-                 :"Go back to AthanBox's wallpaper, the Shahada in white on black? Your picture is removed from AthanBox. Phones with a picture of their own keep it.")) return;
+  if(!confirm(mac?"Give this phone the default wallpaper? Its own picture is removed from AthanBox."
+                 :"Make AthanBox's wallpaper, the Shahada in white on black, the default again? Your picture is removed from AthanBox. Phones with a picture of their own keep it.")) return;
   await act(async()=>{ await provWallpaperAfter(await api("api/provisioning/wallpaper/reset", {mac}),
-    mac?"This phone has the wallpaper for every phone again.":"The phones' wallpaper is back to AthanBox's.", mac); });
+    mac?"This phone has the default wallpaper now.":"AthanBox's wallpaper is the default again.", mac); });
 }
 // Phone configs: download what a phone gets and what it sent back, and upload a config of your own to a phone
 const provKB = n=>n<1000?`${n} bytes`:`${Math.round(n/100)/10} KB`;

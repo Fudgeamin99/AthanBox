@@ -6,7 +6,7 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.22.1 - The prayer-times screen on an old iPad (iOS 12)
+## 0.22.2 - The prayer-times screen on an old iPad (iOS 12)
 
 - **Fixed: an iPad on iOS 12 stayed on the starting screen.** An iPad Air (1st generation), iPad mini 2 or 3 can't update past iOS 12, and its Safari couldn't read three small pieces of the screen's script, so nothing after them ran: no prayer times, no azan. They're written the older way now, and the prayer times, the azan, Makkah live, Ramadan, the Calendar, Gold and Crypto work on iOS 12 again, as the TV app (`/tv`, added to the Home Screen) or at `/display`.
 - **The same look on iOS 12:** Safari 12 ignores a few newer layout rules, so parts touched each other and Makkah live (and the Calendar, Gold and Crypto in its place) had no width. A small helper (`static/legacy.js`) puts the spacing and the 16:9 size back, only on browsers that need it. On every current browser it stops straight away and the screen is exactly as before. Add `?legacy=1` to the address to try it on a current browser. *Full screen* also knows iOS 12's older name for it.
@@ -14,6 +14,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 - **Set it up as a wall display:** the steps (Add to Home Screen, Auto-Lock off, Guided Access, plugged in) are in the README under *An old iPad on the wall*, and on the TV app page.
 - **Debian:** update as usual in Settings → Password and updates. Only the screen's files change (`azan_sip/static/`), which the update copies like every other file; the firewall (`security.sh`, fail2ban) doesn't change, as the iPad uses the TV app's port 8765 as before.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The new file is in the image; `compose.yaml` and the Dockerfile don't change.
+
+## 0.22.1 - Choose the default wallpaper, and give a phone the default
+
+- **Default wallpaper:** Link settings › Phone wallpaper now says plainly which picture is the default, the one every phone gets unless it has a picture of its own: **Default wallpaper: AthanBox's** (the Shahada) or **Default wallpaper: your picture**. **Choose a default picture** makes a picture of your own the default, and **Make AthanBox's wallpaper the default** puts the Shahada back. Phones with a picture of their own keep it either way.
+- **A phone back to the default:** on a phone's **Wallpaper** section, the **Use the wallpaper for every phone** button is now **Use the default wallpaper**. It removes the phone's own picture, and the phone gets the default again. Without a picture of its own, the section says **The default wallpaper** and which one that is.
+- **Debian:** update as usual in Settings → Password and updates. Only the control panel changes; nothing to install, and the pictures in `phone-configs/` stay as they are.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. Only the control panel in the image changes; `compose.yaml` doesn't, and the pictures in `/data` stay.
 
 ## 0.22.0 - A wallpaper for each phone
 
