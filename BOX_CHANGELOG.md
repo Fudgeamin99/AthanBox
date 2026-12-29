@@ -6,9 +6,10 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
-## 0.22.1 - No "Use the wallpaper for every phone" button
+## 0.22.1 - Choose the default wallpaper, and give a phone the default
 
-- **Removed:** a phone's **Wallpaper** section no longer has the **Use the wallpaper for every phone** button. To change a phone's own picture, press **Choose a picture** and pick another. The section still says which wallpaper the phone gets: **This phone's own picture**, or **The wallpaper for every phone** (your picture from Link settings, or AthanBox's wallpaper). Removing a phone, or taking it off provisioning, still removes its picture.
+- **Default wallpaper:** Link settings › Phone wallpaper now says plainly which picture is the default, the one every phone gets unless it has a picture of its own: **Default wallpaper: AthanBox's** (the Shahada) or **Default wallpaper: your picture**. **Choose a default picture** makes a picture of your own the default, and **Make AthanBox's wallpaper the default** puts the Shahada back. Phones with a picture of their own keep it either way.
+- **A phone back to the default:** on a phone's **Wallpaper** section, the **Use the wallpaper for every phone** button is now **Use the default wallpaper**. It removes the phone's own picture, and the phone gets the default again. Without a picture of its own, the section says **The default wallpaper** and which one that is.
 - **Debian:** update as usual in Settings → Password and updates. Only the control panel changes; nothing to install, and the pictures in `phone-configs/` stay as they are.
 - **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. Only the control panel in the image changes; `compose.yaml` doesn't, and the pictures in `/data` stay.
 
