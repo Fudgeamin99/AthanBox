@@ -1,0 +1,89 @@
+"""The prayer-times screen on an old iPad (iOS 12, Safari 12.1): python3 -m unittest discover -s tests
+
+An iPad Air, iPad mini 2 or 3 stays on iOS 12. One piece of JavaScript its Safari can't read stops the
+whole page (it stays on the splash screen), so the screen's scripts keep to what Safari 12.1 understands.
+These checks catch the usual newcomers; they can't run Safari 12 itself."""
+import re
+import unittest
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "azan_sip" / "static"
+
+
+def scripts(html: str) -> str:
+    return "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+
+
+def styles(html: str) -> str:
+    return "\n".join(re.findall(r"<style>(.*?)</style>", html, re.S))
+
+
+# What Safari 12.1 can't read (each stops the page), or doesn't have (it stops the page where it's used)
+JS_TOO_NEW = {
+    "optional chaining ?.": r"\?\.(?!\d)",
+    "?? (nullish coalescing)": r"\?\?",
+    "||= / &&=": r"(\|\||&&)=",
+    "numeric separator (1_000)": r"\b\d+_\d+\b",
+    "regex lookbehind": r"\(\?<[=!]",
+    "replaceAll()": r"\.replaceAll\(",
+    "matchAll()": r"\.matchAll\(",
+    ".at()": r"\.at\(",
+    "structuredClone()": r"\bstructuredClone\(",
+    "replaceChildren()": r"\.replaceChildren\(",
+    "Promise.allSettled / any": r"Promise\.(allSettled|any)\(",
+    "Object.hasOwn": r"Object\.hasOwn\(",
+    "findLast()": r"\.findLast(Index)?\(",
+    "toSorted / toReversed": r"\.to(Sorted|Reversed|Spliced)\(",
+    "ResizeObserver": r"\bResizeObserver\b",
+    "requestIdleCallback": r"\brequestIdleCallback\(",
+    "matchMedia(...).addEventListener (Safari 14)": r"matchMedia\([^)]*\)\.addEventListener",
+}
+
+# CSS that Safari 12 drops, which nothing puts back (gap in flexbox and aspect-ratio are put back by legacy.js)
+CSS_TOO_NEW = {
+    "inset: (use top/right/bottom/left)": r"(?<![-\w])inset\s*:",
+    "clamp() (use max(a, min(b, c)))": r"\bclamp\(",
+    ":is() / :where() / :has()": r":(is|where|has)\(",
+}
+
+
+class OldIpad(unittest.TestCase):
+    def setUp(self):
+        self.html = (STATIC / "display.html").read_text(encoding="utf-8")
+        self.js = {"display.html": scripts(self.html), "box.js": (STATIC / "box.js").read_text(encoding="utf-8"),
+                   "legacy.js": (STATIC / "legacy.js").read_text(encoding="utf-8")}
+
+    def test_scripts_safari_12_reads(self):
+        for name, src in self.js.items():
+            for what, pat in JS_TOO_NEW.items():
+                for m in re.finditer(pat, src, re.M):
+                    line = src[:m.start()].count("\n") + 1
+                    self.fail(f"{name}: {what} at line {line} of its script, which an iPad on iOS 12 can't run: "
+                              f"{src.splitlines()[line - 1].strip()[:120]}")
+
+    def test_styles_safari_12_keeps(self):
+        for name, css in {"display.html": styles(self.html), "box.css": (STATIC / "box.css").read_text(encoding="utf-8")}.items():
+            for what, pat in CSS_TOO_NEW.items():
+                self.assertIsNone(re.search(pat, css), f"{name}: {what} is ignored by an iPad on iOS 12")
+
+    def test_color_mix_has_a_fallback(self):
+        css = styles(self.html)
+        for m in re.finditer(r"([\w-]+)\s*:[^;{}]*color-mix\(", css):
+            rule = css[css.rfind("{", 0, m.start()):m.start()]
+            self.assertRegex(rule, rf"(^|[;{{\s]){re.escape(m.group(1))}\s*:",
+                             f"{m.group(1)} with color-mix() needs the same property without it first, for iOS 12")
+
+    def test_legacy_help_loads_first(self):
+        # in <head>, before the page's own script, so it's there when the page first draws itself
+        self.assertLess(self.html.index('<script src="static/legacy.js"></script>'), self.html.index("<script>"))
+        legacy = self.js["legacy.js"]
+        self.assertNotRegex(legacy, r"\b(let|const)\b|=>|`", "legacy.js is written for old browsers: var and functions")
+
+    def test_old_fullscreen_name(self):
+        # an iPad on iOS 12 only knows the webkit names
+        self.assertIn("webkitFullscreenElement", self.js["display.html"])
+        self.assertIn("webkitfullscreenchange", self.js["display.html"])
+
+
+if __name__ == "__main__":
+    unittest.main()

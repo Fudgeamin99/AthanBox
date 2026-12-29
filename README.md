@@ -117,6 +117,20 @@ The Wyse shows on AthanBox's **TV app** page under its name, where *Test chime* 
 
 **Shut down:** press **Shut down** in Screen settings, on the TV or from a phone or computer, then **Yes, shut down**. The Wyse turns off, and its power button turns it back on.
 
+### An old iPad on the wall
+
+An iPad that can't update past iOS 12, such as an iPad Air (1st generation) or an iPad mini 2 or 3, makes a good wall display for the prayer times, and plays the azan through its own speaker. It works the same on any newer iPad. It needs AthanBox 0.22.1 or later; older versions stay on the starting screen on iOS 12.
+
+1. On AthanBox, open **TV app** and switch on **Let TV screens connect**.
+2. On the iPad, scan the QR code with the Camera app, or type `http://<AthanBox's address>:8765/tv` into Safari. Tap Share → **Add to Home Screen** → **Add**, then open **Azan TV** from the Home Screen: it runs full screen, with no Safari bars.
+3. Tap the screen once, so the iPad lets it play the azan. It's needed again only after the app is closed or the iPad restarts.
+4. **Auto-Lock off:** Settings → Display & Brightness → **Auto-Lock → Never**. iOS 12 can't keep the screen on by itself.
+5. **Sound:** turn the volume up, and make sure the iPad isn't muted (the side switch, or the bell in Control Center): on iOS 12 mute silences the azan too. Settings → General → *Use Side Switch to* → **Lock Rotation** stops it being muted by accident.
+6. **Guided Access**, so nobody can leave the app: Settings → General → Accessibility → **Guided Access** → on, and set a passcode. Open Azan TV, triple-click the Home button and tap **Start**. Triple-click and the passcode end it.
+7. **Keep it plugged in**, with Apple's charger and a cable long enough to reach the wall. iOS 12 has no battery-saving charge limit, so a spot that doesn't get hot helps the battery last.
+
+Everything on the prayer-times screen is made to work on iOS 12: the prayer times and countdown, the azan, Ramadan, the Calendar, Gold and Crypto. Makkah live plays in the iPad's own video player. A camera only plays if it sends H.264: an iPad Air (1st generation) can't play H.265, so choose **Fluent** as the camera's *Picture* on the Display page.
+
 ## First-time setup
 
 A new AthanBox opens the **setup wizard** in the browser. It takes about five minutes:

@@ -60,7 +60,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--brand)}
 .okline svg{width:16px;height:16px}
 
 /* modal (lock dialog) */
-.modal{position:fixed;inset:0;background:rgba(6,30,25,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(6,30,25,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 .modal .box{background:var(--head);color:var(--ink);border-radius:18px;padding:30px 32px;width:100%;max-width:470px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .modal h2{margin:0 0 8px;font-size:24px}
 .modal p{margin:0 0 18px;color:var(--muted)}

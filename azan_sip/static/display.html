@@ -7,6 +7,7 @@
 <title>AthanBox · Prayer times</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23146356'/%3E%3Cpath d='M19 8a8 8 0 1 0 5 14 9 9 0 1 1-5-14z' fill='%23f4e3b5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="static/box.css">
+<script src="static/legacy.js"></script><!-- only does something on old browsers, e.g. an iPad on iOS 12 -->
 <style>
 /* Sizes follow the screen's height so it fills any TV or monitor (designed at 1280x720).
    Colours come from the theme chosen on the Display page (applyLook below); these are "Masjid green".
@@ -15,7 +16,7 @@
 :root{--t-bg:#0d4a3f;--t-ink:#ffffff;--t-soft:#e6f0ec;--t-muted:#cfe3dc;--t-accent:#f3e2b4;--t-on:#14312a;--t-tint:255 255 255;--t-logo:#176356;--t-moon:#f3e2b4;
       --s:1;--vw:75%}
 html,body{background:var(--t-bg);color:var(--t-ink);height:100%;overflow:hidden;transition:background-color .3s}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;padding:5.6vh 4vw 3.4vh}
+.screen{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;padding:5.6vh 4vw 3.4vh}
 .pattern{position:absolute;width:92vh;height:92vh;right:calc(12.5vw - 46vh);top:calc(25vh - 46vh);pointer-events:none;opacity:.9}
 .pattern *{fill:none;stroke:rgb(var(--t-tint) / .075);stroke-width:2}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:2vw;position:relative}
@@ -66,7 +67,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:2vw
 .panel{border-radius:1.8vh;background:rgb(var(--t-tint) / .065);border:1px solid rgb(var(--t-tint) / .1)}
 .l-list .daylabel,.l-list .cards{display:none}
 .l-list:not(.live) .side{flex-direction:row;gap:3vw;margin-top:2.4vh}
-.l-list:not(.live) .slist{display:flex;flex-direction:column;justify-content:space-evenly;width:clamp(300px,40vw,760px);padding:2.6vh 1.6vw}
+.l-list:not(.live) .slist{display:flex;flex-direction:column;justify-content:space-evenly;width:max(300px,min(40vw,760px));padding:2.6vh 1.6vw}
 .l-list:not(.live) .slist .r{padding:calc(1.3vh*var(--f,1)) 1.4vw}
 .l-list:not(.live) .slist .r .n{font-size:calc(4vh*var(--s)*var(--f,1))}
 .l-list:not(.live) .slist .r .ar{font-size:calc(3.6vh*var(--s)*var(--f,1))}
@@ -101,10 +102,11 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 
 /* ---- Makkah live */
 .player{display:none;position:relative;min-width:0;min-height:0;border-radius:1.8vh;overflow:hidden;background:#000;box-shadow:0 1vh 4vh rgba(0,0,0,.3)}
-.player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.player video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
 .badge{position:absolute;left:1.6vh;top:1.6vh;display:flex;align-items:center;gap:1vh;padding:.8vh 1.6vh;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:1.9vh;font-weight:700;letter-spacing:.06vh}
 .badge .rec{width:1.2vh;height:1.2vh;border-radius:50%;background:#e5484d;animation:pulse 1.6s infinite}
-.pmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;text-align:center;padding:3vh;
+.pmsg{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;text-align:center;padding:3vh;
+  background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.3) 0,rgba(0,0,0,.75) 75%) var(--t-bg);   /* the same, for browsers without color-mix (iOS 12) */
   background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--t-bg) 70%,#000) 0,color-mix(in srgb,var(--t-bg) 25%,#000) 75%);color:#e6ece9}
 .pmsg h2{margin:0;font-size:3.4vh;color:#fff}
 .pmsg p{margin:0;max-width:34em;font-size:2.1vh;color:#c9d4cf}
@@ -113,7 +115,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .sound{all:unset;position:absolute;right:1.6vh;bottom:1.6vh;display:flex;align-items:center;gap:1vh;padding:1.2vh 1.8vh;border-radius:1.2vh;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font-size:1.9vh;font-weight:600;cursor:pointer;transition:opacity .3s}
 .sound:hover,.sound:focus-visible{background:rgba(0,0,0,.75)}
 .sound svg{width:2.4vh;height:2.4vh}
-.preview-pic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1vh;background:linear-gradient(160deg,#2b2f33,#0d0f10);color:#cfd6d3;font-size:2.6vh;font-weight:600}
+.preview-pic{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1vh;background:linear-gradient(160deg,#2b2f33,#0d0f10);color:#cfd6d3;font-size:2.6vh;font-weight:600}
 .preview-pic svg{width:18%;max-width:120px;opacity:.85}
 .live .screen .pattern{display:none}
 .live .stage{gap:1.6vw;margin-top:2.6vh}
@@ -133,15 +135,15 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 /* All cameras: a grid of every camera, using the whole width, with the prayer times as cards below */
 .cgrid{display:none}
 .camgrid .player video#video,.camgrid .player .badge,.camgrid .player .pmsg,.camgrid .player .sound{display:none !important}
-.camgrid .cgrid{display:grid;position:absolute;inset:0;gap:.5vh;align-content:center;justify-content:center;
+.camgrid .cgrid{display:grid;position:absolute;top:0;right:0;bottom:0;left:0;gap:.5vh;align-content:center;justify-content:center;
   grid-template-columns:repeat(var(--gc,2),var(--gw,1fr));grid-auto-rows:var(--gh,1fr)}
 .camgrid .side{display:none}
 .camgrid .player{flex:1 1 auto;width:100%;max-width:none;aspect-ratio:auto}
 .ctile{all:unset;position:relative;overflow:hidden;background:#111;cursor:pointer;border-radius:.6vh}
-.ctile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.ctile video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;background:#000}
 .ctile b{position:absolute;left:.8vh;bottom:.8vh;max-width:calc(100% - 1.6vh);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   padding:.4vh 1vh;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:1.6vh;font-weight:700}
-.ctile i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1vh;text-align:center;color:#c9d4cf;font-size:1.5vh;font-style:normal}
+.ctile i{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:1vh;text-align:center;color:#c9d4cf;font-size:1.5vh;font-style:normal}
 .ctile:focus-visible{outline:.4vh solid var(--t-accent);outline-offset:-.4vh}
 /* ---- Crypto: live prices in the place of Makkah live */
 .cpanel{display:none}
@@ -234,7 +236,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .hr.soon .hdate{background:var(--t-accent);color:var(--t-on)}.hr.soon .hdate span{color:var(--t-on)}
 .hr .hn{min-width:0}
 .hr .hn b{display:block;font-size:calc(var(--hs)*.68);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hr .hn b .ar{display:inline;unicode-bidi:isolate;font-weight:400;color:var(--t-soft);margin-left:.8vw}
+.hr .hn b .ar{display:inline;unicode-bidi:-webkit-isolate;unicode-bidi:isolate;font-weight:400;color:var(--t-soft);margin-left:.8vw}
 .hr .hn span{display:block;font-size:calc(var(--hs)*.48);color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr .hin{text-align:right;white-space:nowrap;font-size:calc(var(--hs)*.55);font-weight:700;color:var(--t-accent);font-variant-numeric:tabular-nums}
 .hr .hin small{display:block;font-size:.8em;font-weight:600;color:var(--t-muted)}
@@ -303,7 +305,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .tvtap svg{width:1.4em;height:1.4em;flex:none}
 .tvtap small{display:block;font-size:.62em;font-weight:600;opacity:.8}
 @keyframes tvp{50%{transform:translateX(-50%) scale(1.035)}}
-.tvoff{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;text-align:center;padding:6vh 8vw;background:var(--t-bg)}
+.tvoff{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;display:flex;align-items:center;justify-content:center;text-align:center;padding:6vh 8vw;background:var(--t-bg)}
 .tvoff h1{margin:0 0 1.4vh;font-size:5vh}
 .tvoff p{margin:0 auto;max-width:40em;color:var(--t-muted);font-size:2.6vh}
 
@@ -364,7 +366,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .kt>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kdone{flex:none;width:4.2vh;height:4.2vh}
 .kids .sound{display:none}
-.kover{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:5vh 5vw;background:var(--k-bg);color:var(--k-ink)}
+.kover{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:5vh 5vw;background:var(--k-bg);color:var(--k-ink)}
 .kpanel{position:relative;width:100%;height:100%;box-sizing:border-box;background:var(--k-card);border-radius:5vh;box-shadow:0 1vh 0 var(--k-line);padding:6vh 5vw;display:flex;align-items:center;justify-content:center;gap:4vw;overflow:hidden}
 .kpanel.col{flex-direction:column;text-align:center;gap:3vh}
 .kpanel .kart{width:34vh;height:40vh;flex:none}
@@ -383,7 +385,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .kbtn.plain{padding:2vh 6vh}
 .kbtn:focus-visible,.kbtn2:focus-visible{outline:.6vh solid var(--k-ink);outline-offset:.6vh}
 .kbtn2{all:unset;cursor:pointer;padding:1.4vh 3.4vh;border-radius:99px;border:.3vh solid var(--k-line);color:var(--k-soft);font-size:2.6vh;font-weight:700}
-.kconf{position:absolute;inset:0;pointer-events:none}
+.kconf{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
 .kids .hero{position:relative}
 .ksub{font-size:calc(2.2vh*var(--s));color:var(--k-soft);font-weight:700;margin-top:-.6vh}
 .kfast{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.8vh .5vw}
@@ -396,7 +398,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .krow{display:flex;gap:2vw}
 
 /* splash while starting up */
-#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#splash{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #splash svg.logo-big{width:18vh;height:18vh}
 #splash h1{font-size:6.6vh;margin:3.4vh 0 1.4vh;line-height:1}
 #splash p{color:var(--t-accent);font-size:3vh;margin:0;font-weight:500}
@@ -1078,7 +1080,7 @@ function kidsRule(label){
   if (KIDS.quiet_fajr && /^(fajr|suhoor|sehri)/i.test(label || "")) return "none";
   return KIDS.sound || "azan";
 }
-const tvGain = () => TVA.vol * (KIDS ? (KIDS.volume ?? 100) / 100 : 1);
+const tvGain = () => TVA.vol * (KIDS ? (KIDS.volume != null ? KIDS.volume : 100) / 100 : 1);
 function playChime(vol){   // the phones' chime, made here: four soft notes
   if (!TV || !TVA.on || !audioOK() || vol <= 0) return null;
   try{
@@ -1646,9 +1648,9 @@ function closeLock(){ $("#lock").hidden = true; }
 // Full screen, for a TV or monitor plugged into a PC (AthanBox's own screen is full screen already)
 const rootEl = document.documentElement, goFull = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
 const standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches);
-const canFull = () => !PREVIEW && !!goFull && !document.fullscreenElement && !(SESSION.box && SESSION.local) && !standalone && !APP;
+const canFull = () => !PREVIEW && !!goFull && !(document.fullscreenElement || document.webkitFullscreenElement) && !(SESSION.box && SESSION.local) && !standalone && !APP;
 function fullScreen(){ try{ const p = goFull.call(rootEl); if(p && p.catch) p.catch(() => {}); }catch(e){} }
-document.addEventListener("fullscreenchange", () => { $("#fs").hidden = !canFull(); });
+["fullscreenchange", "webkitfullscreenchange"].forEach(t => document.addEventListener(t, () => { $("#fs").hidden = !canFull(); }));
 $("#lockform").addEventListener("submit", async e => {
   e.preventDefault();
   const b = $("#lockbtn"); b.disabled = true; $("#lockerr").textContent = "";
@@ -1747,7 +1749,7 @@ async function keepAwake(){
     TVA.lock.addEventListener("release", () => { TVA.lock = null; });
   } }catch(e){}
 }
-const serverNow = () => Date.now() + (TVA.offset ?? 0);
+const serverNow = () => Date.now() + (TVA.offset != null ? TVA.offset : 0);
 function fetchDecode(url){
   return fetch(url).then(r => { if (!r.ok) throw new Error(`error ${r.status}`); return r.arrayBuffer(); })
     .then(ab => new Promise((ok, bad) => audioCtx().decodeAudioData(ab, ok, e => bad(e || new Error("can't read it")))));
