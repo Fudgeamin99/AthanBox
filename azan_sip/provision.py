@@ -19,6 +19,11 @@ DECT bases) and Polycom (VVX, Edge E, SoundPoint IP and Trio). Another brand is 
 Wallpaper: desk phones with a colour screen also get AthanBox's wallpaper (the Shahada, white on black, in
 azan_sip/wallpapers/ at each screen size), unless "Phone wallpaper" is off.
 
+Phone configs (phoneconfigs.py): "Download config" gives the files a phone downloads here and the settings it
+sent back itself (Polycom always PUTs <mac>-phone.cfg and <mac>-web.cfg to the link; Yealink PUTs <mac>-local.cfg
+when "Yealink phones send back their own settings" is on). "Upload a config" adds a file of your own to what a
+phone, or every phone of a brand, downloads: after AthanBox's shared settings, before the phone's AthanBox lines.
+
 Quran keys: desk phones also get two speed-dial keys for Quran by phone (quranline.py), such as 700 for the
 live recitation from Makkah and 701 for the Quran playlist, on their AthanBox line, unless "Quran keys" is off.
 """
@@ -33,7 +38,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import security, sites
+from . import phoneconfigs, security, sites
 from .sipserver import login
 
 log = logging.getLogger("azan-sip")
@@ -61,6 +66,8 @@ def settings(cfg: dict) -> dict:
     return {"enabled": bool(p.get("enabled")), "key": str(p.get("key") or ""), "port": port,
             "host": str(p.get("host") or "").strip(), "keys": p.get("keys") is not False,
             "wallpaper": p.get("wallpaper") is not False,
+            # Yealink phones send back the settings changed on them: None (never set: AthanBox says nothing), on, off
+            "sync": None if p.get("sync") is None else bool(p.get("sync")),
             "allow": [str(x) for x in allow] if isinstance(allow, list) else []}
 
 
@@ -609,6 +616,18 @@ class Yealink:
             ""])
 
     @staticmethod
+    def sync_lines(on: bool | None) -> list[str]:
+        """"Yealink phones send back their own settings" (Link settings): keep the settings changed on the phone
+        or its web page (in <mac>-local.cfg) and upload that file here each time it changes, for Download config.
+        Nothing until it has been switched on once, so phones keep their own choice."""
+        if on is None:
+            return []
+        v = 1 if on else 0
+        return ["# Keep the settings changed on the phone, and send them to AthanBox (<mac>-local.cfg) each time they change",
+                f"static.auto_provision.custom.protect = {v}", f"static.auto_provision.custom.sync = {v}",
+                "static.auto_provision.custom.upload_method = 0"]
+
+    @staticmethod
     def clock_lines(clk: dict) -> list[str]:
         out = ["# The clock: AthanBox's time zone, daylight saving and internet time (a time server from DHCP still comes first)",
                f"local_time.time_zone = {clk['offset']}",
@@ -689,11 +708,21 @@ class Polycom:
     contacts, whose speed dials show on its free line keys). It also asks for files AthanBox doesn't give out,
     such as sip.ld (new software) and <mac>-phone.cfg (changes made on the phone), which answer Not found."""
     name = "Polycom"
-    common = re.compile(r"^(?:0{12}\.cfg|athanbox-common\.cfg)$")
-    own = re.compile(r"^([0-9a-f]{12})(?:\.cfg|-athanbox\.cfg|-directory\.xml)$")
+    common = re.compile(r"^(?:0{12}\.cfg|athanbox-common\.cfg|athanbox-custom\.cfg)$")
+    own = re.compile(r"^([0-9a-f]{12})(?:\.cfg|-athanbox\.cfg|-custom\.cfg|-directory\.xml)$")
     # AthanBox's calls carry "Alert-Info: <http://www.notused.com>;info=alert-autoanswer" (sip.py): Polycom phones
     # answer calls with that Alert-Info by themselves, and ring every other call as usual
     ALERT = ("http://www.notused.com", "alert-autoanswer")
+
+    @staticmethod
+    def files(phone_mac: str = "", mine: bool = False, every: bool = False) -> list[str]:
+        """The files a phone's master file lists. With uploaded configs (mine: for this phone, every: for every
+        Polycom phone) they go after the phone's AthanBox lines and before the shared settings, as the first file
+        listed wins: so they can change AthanBox's shared settings, but not its lines."""
+        if not (mine or every):
+            return ["athanbox-common.cfg", f"{phone_mac}-athanbox.cfg"] if phone_mac else ["athanbox-common.cfg"]
+        return ([f"{phone_mac}-athanbox.cfg"] if phone_mac else []) + ([f"{phone_mac}-custom.cfg"] if mine and phone_mac else []) \
+            + (["athanbox-custom.cfg"] if every else []) + ["athanbox-common.cfg"]
 
     @staticmethod
     def master(files: list[str]) -> str:
@@ -830,16 +859,15 @@ class Provisioner:
         now = time.time()
         return [{**x, "ago": int(now - x["at"])} for x in items]
 
-    def handle(self, cfgs: dict[str, dict], path: str, ip: str, host_header: str, box_ip: str,
-               agent: str = "") -> tuple[int, bytes, str]:
-        """(status, body, content type) for a GET of /provision/<key>/<brand>/<file>. `cfgs`: every site's
-        settings (code -> config), the first site's first; the key says whose link it is."""
+    def _site(self, cfgs: dict[str, dict], path: str, ip: str) -> tuple[str | None, list[str], tuple | None]:
+        """(site, the path's parts, None) for a link with a right key from an allowed address, else
+        (None, [], the answer to send)."""
         plain = "text/plain; charset=utf-8"
         on = {code: c for code, c in cfgs.items() if settings(c)["enabled"] and settings(c)["key"]}
         if not on:
-            return 404, b"Not found", plain
+            return None, [], (404, b"Not found", plain)
         if self._refused(ip):
-            return 403, b"Forbidden", plain
+            return None, [], (403, b"Forbidden", plain)
         parts = path[len(PREFIX):].split("/")
         key = parts[0] if parts else ""
         site = None
@@ -850,9 +878,8 @@ class Provisioner:
             self._failed(ip)
             # Fail2ban reads this line (Security page); keep the address at the end
             log.warning("Wrong provisioning link from %s", ip)
-            return 404, b"Not found", plain
-        cfg, s = cfgs[site], settings(cfgs[site])
-        shared = settings(next(iter(cfgs.values())))   # the port and public address: the first site's
+            return None, [], (404, b"Not found", plain)
+        s = settings(cfgs[site])
         if s["allow"]:
             try:
                 addr = ipaddress.ip_address(ip.removeprefix("::ffff:"))
@@ -862,52 +889,154 @@ class Provisioner:
                 ok = False
             if not ok:
                 log.warning("Provisioning: refused %s, which isn't on the provisioning allow list", ip)
-                return 403, b"Forbidden", plain
+                return None, [], (403, b"Forbidden", plain)
+        return site, parts, None
+
+    def handle(self, cfgs: dict[str, dict], path: str, ip: str, host_header: str, box_ip: str,
+               agent: str = "", dirs: dict[str, Path] | None = None) -> tuple[int, bytes, str]:
+        """(status, body, content type) for a GET of /provision/<key>/<brand>/<file>. `cfgs`: every site's
+        settings (code -> config), the first site's first; the key says whose link it is. `dirs`: each site's
+        folder (code -> the folder of its config.toml), for the phone configs (phoneconfigs.py)."""
+        site, parts, refused = self._site(cfgs, path, ip)
+        if refused:
+            return refused
         brand = BRANDS.get(parts[1].lower()) if len(parts) > 1 else None
         name = parts[2].lower() if len(parts) == 3 else ""
         if brand is None or not name:
-            return 404, b"Not found", plain
+            return 404, b"Not found", "text/plain; charset=utf-8"
+        return self.file(cfgs, site, brand, name, ip, host_header, box_ip, agent,
+                         path[:path.rindex("/") + 1], (dirs or {}).get(site), record=True)
+
+    def file(self, cfgs: dict[str, dict], site: str, brand, name: str, ip: str, host_header: str, box_ip: str,
+             agent: str, prefix: str, base: Path | None, record: bool = False) -> tuple[int, bytes, str]:
+        """One file of a phone's settings. `prefix`: the link's path up to the file name. record: a phone asked
+        (the Phones page shows it), not Download config."""
+        plain = "text/plain; charset=utf-8"
+        cfg, s = cfgs[site], settings(cfgs[site])
+        shared = settings(next(iter(cfgs.values())))   # the port and public address: the first site's
         pic = _WALLPAPER.match(name)
         if pic:
             f = WALLPAPERS / name
             if s["wallpaper"] and f.is_file():
                 return 200, f.read_bytes(), "image/jpeg"
             return 404, b"Not found", plain
+        key = brand.name.lower()
+        every = phoneconfigs.uploaded_text(base, f"all-{key}", key)
         if brand.common.match(name):
+            if name == "athanbox-custom.cfg":   # Polycom: the config uploaded for every Polycom phone
+                return (200, every.encode(), plain) if every else (404, b"Not found", plain)
             try:
                 clk = clock(cfg)
             except Exception:   # never keep a phone from its lines over the clock
                 log.exception("Provisioning: couldn't work out the phones' clock")
                 clk = None
-            return 200, brand.common_file(clk, name).encode(), plain
+            if brand is Polycom and name.startswith("0"):
+                return 200, Polycom.master(Polycom.files(every=bool(every))).encode(), plain
+            body = brand.common_file(clk, name)
+            if brand is Yealink:
+                # after AthanBox's shared settings, so the uploaded config can change them
+                extra = Yealink.sync_lines(s["sync"]) + (["## Uploaded on AthanBox for every Yealink phone",
+                                                          every.rstrip("\n")] if every else [])
+                body += "\n".join(extra) + "\n" if extra else ""
+            return 200, body.encode(), plain
+        back = phoneconfigs.FROM_PHONE[key].match(name) if key in phoneconfigs.FROM_PHONE else None
+        if back and brand is Yealink and s["sync"] and base is not None:
+            # custom.sync: the phone downloads the settings it sent last time (the server's copy is the one it keeps)
+            data = phoneconfigs.read_from_phone(base, name)
+            return (200, data, plain) if data is not None else (404, b"Not found", plain)
         m = brand.own.match(name)
         if not m:
             return 404, b"Not found", plain   # the other files phones ask for (contacts, -local.cfg, ...)
         phone = m.group(1)
         lines = lines_for(cfg, phone)
-        with self.lock:
-            self.seen[f"{site}/{phone}"] = {"mac": pretty(phone), "key": phone, "ip": ip, "brand": brand.name, "at": time.time(),
-                                "model": model(agent), "lines": [a.get("username") for _, a, _ in lines], "site": site}
-            if len(self.seen) > 200:
-                del self.seen[min(self.seen, key=lambda k: self.seen[k]["at"])]
+        if record:
+            with self.lock:
+                self.seen[f"{site}/{phone}"] = {"mac": pretty(phone), "key": phone, "ip": ip, "brand": brand.name, "at": time.time(),
+                                    "model": model(agent), "lines": [a.get("username") for _, a, _ in lines], "site": site}
+                if len(self.seen) > 200:
+                    del self.seen[min(self.seen, key=lambda k: self.seen[k]["at"])]
         if not lines:
-            log.info("Provisioning: %s phone %s (%s) asked for its settings, but no desk phone has that MAC "
-                     "address on the Phones page", brand.name, pretty(phone), ip)
+            if record:
+                log.info("Provisioning: %s phone %s (%s) asked for its settings, but no desk phone has that MAC "
+                         "address on the Phones page", brand.name, pretty(phone), ip)
             return 404, b"Not found", plain
+        mine = phoneconfigs.uploaded_text(base, phone, key)
+        if brand is Polycom:
+            if name.endswith("-custom.cfg"):   # the config uploaded for this phone
+                return (200, mine.encode(), plain) if mine else (404, b"Not found", plain)
+            if name == f"{phone}.cfg":
+                if record:
+                    self._restarting(phone, name)   # it asks for this when it has started again
+                return 200, Polycom.master(Polycom.files(phone, bool(mine), bool(every))).encode(), plain
         host = shared["host"] or _host_from(host_header) or box_ip
         sip_port = int(lines[0][2].get("port", 5060) or 5060)
         # another site's phones sign in with the site code in front (wcp-201)
         lines = [(n, {**a, "username": login(site, a.get("username", ""))}, t) for n, a, t in lines]
-        log.info("Provisioning: sent %s phone %s (%s) its AthanBox line%s: %s", brand.name, pretty(phone), ip,
-                 "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
+        if record:
+            log.info("Provisioning: sent %s phone %s (%s) its AthanBox line%s: %s", brand.name, pretty(phone), ip,
+                     "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
         wallpaper = ""
         size = wallpaper_size(brand.name, model(agent)) if s["wallpaper"] else ""
         if size and (WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file():
             # from the same link the phone used, so it works from outside the network too
             via = _host_from(host_header) and (host_header or "").strip()
-            wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{path[:path.rindex('/') + 1]}athanbox-wallpaper-{size}.jpg"
-        reboot = self._restarting(phone, name)
-        return 200, brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper, reboot).encode(), plain
+            wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{prefix}athanbox-wallpaper-{size}.jpg"
+        reboot = self._restarting(phone, name) if record else False
+        body = brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper, reboot)
+        if brand is Yealink and mine:   # before AthanBox's lines, so those stay as AthanBox sets them
+            head, _, rest = body.partition("\n")
+            body = f"{head}\n## Uploaded on AthanBox for this phone\n{mine}{rest}"
+        return 200, body.encode(), plain
+
+    def put(self, cfgs: dict[str, dict], path: str, ip: str, data: bytes | None,
+            dirs: dict[str, Path] | None = None) -> tuple[int, bytes, str]:
+        """A phone sending its own settings back: an HTTP PUT of /provision/<key>/<brand>/<file> (Yealink
+        <mac>-local.cfg, Polycom <mac>-phone.cfg and <mac>-web.cfg), from a phone on this site's list."""
+        plain = "text/plain; charset=utf-8"
+        site, parts, refused = self._site(cfgs, path, ip)
+        if refused:
+            return refused
+        brand = parts[1].lower() if len(parts) == 3 else ""
+        name = parts[2].lower() if len(parts) == 3 else ""
+        base = (dirs or {}).get(site)
+        if brand == "polycom" and name.endswith(".log"):
+            return 204, b"", plain   # its logs: not kept, but answered so it doesn't keep trying
+        m = phoneconfigs.FROM_PHONE[brand].match(name) if brand in phoneconfigs.FROM_PHONE else None
+        if not m or base is None:
+            return 404, b"Not found", plain
+        if m.group(1) not in phones(cfgs[site]):
+            log.info("Provisioning: phone %s (%s) sent its settings, but it isn't on the Phones page", pretty(m.group(1)), ip)
+            return 404, b"Not found", plain
+        if data is None:
+            return 413, b"Too large", plain
+        phoneconfigs.save_from_phone(base, name, data)
+        log.info("Provisioning: %s phone %s (%s) sent its own settings (%s, %d bytes)", BRANDS[brand].name,
+                 pretty(m.group(1)), ip, name, len(data))
+        return 201, b"Created", plain
+
+    def bundle_files(self, cfgs: dict[str, dict], site: str, phone: str, box_ip: str,
+                     base: Path | None) -> tuple[str, dict[str, str]]:
+        """Download config: (brand, {file name: text}) of what a phone downloads from AthanBox now. A phone that
+        hasn't asked yet: Yealink if it's a cordless base, else both brands' files (in yealink/ and polycom/)."""
+        shared = settings(next(iter(cfgs.values())))
+        host_header = f"{shared['host'] or box_ip}:{shared['port']}"
+        key = settings(cfgs[site])["key"]
+        last = self.seen.get(f"{site}/{phone}") or {}
+        agent = {"Yealink": f"Yealink SIP-{last.get('model')} ", "Polycom": f"PolycomVVX-VVX_{last.get('model', '').split(' ')[-1]}-UA"}.get(
+            last.get("brand", ""), "") if last.get("model") else ""
+        cordless = any(str(a.get("handset") or "").isdigit() for a in phones(cfgs[site]).get(phone, []))
+        brand = last.get("brand") or ("Yealink" if cordless else "")
+        out: dict[str, str] = {}
+        for b in ([BRANDS[brand.lower()]] if brand else [Yealink, Polycom]):
+            names = (["y000000000000.cfg", f"{phone}.cfg"] if b is Yealink else
+                     [f"{phone}.cfg", f"{phone}-athanbox.cfg", f"{phone}-custom.cfg", "athanbox-custom.cfg",
+                      "athanbox-common.cfg", f"{phone}-directory.xml"])
+            for n in names:
+                code, body, _ = self.file(cfgs, site, b, n, "", host_header, box_ip, agent,
+                                          f"{PREFIX}{key}/{b.name.lower()}/", base)
+                if code == 200:
+                    out[n if brand else f"{b.name.lower()}/{n}"] = body.decode("utf-8")
+        return brand, out
 
 
 def _host_from(raw: str) -> str:
