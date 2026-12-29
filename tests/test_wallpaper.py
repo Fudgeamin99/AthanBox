@@ -93,6 +93,40 @@ class Wallpaper(unittest.TestCase):
             wallpaper.save(self.base, {**pictures(), "320x240": b"<svg/>"})
         self.assertIsNone(wallpaper.current(self.base))
 
+    def test_a_phone_of_its_own(self):
+        other = "0004f2000001"
+        mine = wallpaper.save(self.base, pictures(b"p"), "hall.jpg", phone=MAC)["id"]
+        c = cfg()
+        c["targets"][0]["accounts"].append({**c["targets"][0]["accounts"][0], "username": "102", "mac": provision.pretty(other)})
+        # this phone gets its own; another phone still gets AthanBox's
+        self.assertIn(f"Config:athanbox-wallpaper-{mine}-480x272.jpg", self.get(c, "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        self.assertIn("Config:athanbox-wallpaper-480x272.jpg", self.get(c, "yealink", f"{other}.cfg", YEALINK_UA)[1].decode())
+        # with a picture for every phone, the other phone gets that one, and this phone keeps its own
+        shared = wallpaper.save(self.base, pictures(b"s"))["id"]
+        self.assertIn(f"Config:athanbox-wallpaper-{mine}-480x272.jpg", self.get(c, "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        self.assertIn(f"Config:athanbox-wallpaper-{shared}-480x272.jpg", self.get(c, "yealink", f"{other}.cfg", YEALINK_UA)[1].decode())
+        code, data, _ = self.get(c, "yealink", f"athanbox-wallpaper-{mine}-800x480.jpg")
+        self.assertEqual((code, data), (200, pictures(b"p")["800x480"]))
+        self.assertEqual(wallpaper.phones_with_own(self.base), [MAC])
+        # Back to AthanBox's wallpaper (for every phone) leaves this phone's own alone
+        wallpaper.remove(self.base)
+        self.assertIn(f"Config:athanbox-wallpaper-{mine}-480x272.jpg", self.get(c, "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        # the phone back to the wallpaper for every phone (here AthanBox's)
+        self.assertTrue(wallpaper.remove(self.base, MAC))
+        self.assertIn("Config:athanbox-wallpaper-480x272.jpg", self.get(c, "yealink", f"{MAC}.cfg", YEALINK_UA)[1].decode())
+        self.assertEqual(self.get(c, "yealink", f"athanbox-wallpaper-{mine}-480x272.jpg")[0], 404)
+
+    def test_phone_taken_off_loses_its_picture(self):
+        from azan_sip import phoneconfigs
+        wallpaper.save(self.base, pictures(), phone=MAC)
+        phoneconfigs.forget(self.base, MAC)
+        self.assertIsNone(wallpaper.current(self.base, MAC))
+
+    def test_not_a_mac(self):
+        with self.assertRaises(ValueError):
+            wallpaper.save(self.base, pictures(), phone="../../etc")
+        self.assertIsNone(wallpaper.current(self.base, "../x"))
+
     def test_kept_in_phone_configs(self):
         # phone-configs/ is kept by the Debian updater (updater.USER_DIRS) and is in /data in Docker
         from azan_sip import updater

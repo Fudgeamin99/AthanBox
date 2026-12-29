@@ -6,6 +6,10 @@ sends the four JPEGs here. They're kept in phone-configs/wallpaper/ next to conf
 box (an update keeps phone-configs/), the /data volume in Docker, and sites/<code>/ for another site. Each picture
 has its own id in its file names (athanbox-wallpaper-<id>-480x272.jpg), so a phone downloads a new one as soon as it
 changes. "Back to AthanBox's wallpaper" removes the folder, and the phones get AthanBox's own again.
+
+A phone can also have a picture of its own (its panel on the Phones page), kept in phone-configs/wallpaper-phones/<mac>/.
+Each phone gets its own picture if it has one, else the picture chosen for every phone, else AthanBox's wallpaper.
+Taking a phone off provisioning removes its picture (phoneconfigs.forget).
 """
 from __future__ import annotations
 
@@ -22,11 +26,26 @@ SIZES = ("320x240", "480x272", "800x480", "1024x600")
 MAX_SIZE = 1_000_000   # each picture; a 1024x600 photo is about 150 KB as the panel saves it
 FIT = ("fill", "fit")   # fill: cropped to fill the screen; fit: the whole picture, with black bars
 INFO = "wallpaper.json"
+PHONES = "wallpaper-phones"   # phone-configs/wallpaper-phones/<mac>/: a picture for one phone
+_MAC = re.compile(r"^[0-9a-f]{12}$")
 _ID = re.compile(r"^[0-9a-f]{8}$")
 
 
-def folder(base: Path) -> Path:
+def folder(base: Path, phone: str = "") -> Path:
+    """Where the picture for every phone is kept, or (phone: its MAC address, 12 hex digits) one phone's."""
+    if phone:
+        if not _MAC.match(phone):
+            raise ValueError("That isn't a phone's MAC address")
+        return phoneconfigs.folder(base) / PHONES / phone
     return phoneconfigs.folder(base) / "wallpaper"
+
+
+def phones_with_own(base: Path | None) -> list[str]:
+    """The phones (MAC addresses) that have a picture of their own."""
+    d = phoneconfigs.folder(base) / PHONES if base is not None else None
+    if d is None or not d.is_dir():
+        return []
+    return sorted(p.name for p in d.iterdir() if _MAC.match(p.name) and current(base, p.name))
 
 
 def jpeg_size(data: bytes) -> tuple[int, int] | None:
@@ -53,11 +72,15 @@ def jpeg_size(data: bytes) -> tuple[int, int] | None:
     return None
 
 
-def current(base: Path | None) -> dict | None:
-    """The picture of your own, {"id", "name", "fit", "at"}, or None for AthanBox's wallpaper."""
+def current(base: Path | None, phone: str = "") -> dict | None:
+    """The picture of your own, {"id", "name", "fit", "at"}, or None for AthanBox's wallpaper. phone: that phone's
+    own picture only (None if it has none)."""
     if base is None:
         return None
-    d = folder(base)
+    try:
+        d = folder(base, phone)
+    except ValueError:
+        return None
     try:
         info = json.loads((d / INFO).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -75,16 +98,26 @@ def file_name(size: str, own: dict | None) -> str:
     return f"athanbox-wallpaper-{own['id']}-{size}.jpg" if own else f"athanbox-wallpaper-{size}.jpg"
 
 
+def for_phone(base: Path | None, phone: str) -> dict | None:
+    """The picture a phone gets: its own, else the one for every phone (None: AthanBox's wallpaper)."""
+    return current(base, phone) or current(base)
+
+
 def path(base: Path | None, size: str, ident: str) -> Path | None:
-    """The picture of your own at one size, if `ident` is still the one in use (an old id: None)."""
-    own = current(base)
-    if not own or own["id"] != ident or size not in SIZES:
+    """A picture of your own at one size, if `ident` is one in use (the one for every phone or a phone's own;
+    an old id: None)."""
+    if size not in SIZES:
         return None
-    return folder(base) / f"{size}.jpg"
+    for phone in ["", *phones_with_own(base)]:
+        own = current(base, phone)
+        if own and own["id"] == ident:
+            return folder(base, phone) / f"{size}.jpg"
+    return None
 
 
-def save(base: Path, images: dict[str, bytes], name: str = "", fit: str = "fill") -> dict:
-    """Keep a picture of your own: `images` has a JPEG at each of SIZES, made to that size."""
+def save(base: Path, images: dict[str, bytes], name: str = "", fit: str = "fill", phone: str = "") -> dict:
+    """Keep a picture of your own (for every phone, or one phone's): `images` has a JPEG at each of SIZES, made to
+    that size."""
     for s in SIZES:
         data = images.get(s)
         if not data:
@@ -96,8 +129,8 @@ def save(base: Path, images: dict[str, bytes], name: str = "", fit: str = "fill"
             raise ValueError("That isn't a picture AthanBox can send to the phones. Choose a JPG or PNG picture")
     ident = hashlib.sha256(b"".join(images[s] for s in SIZES)).hexdigest()[:8]
     name = re.sub(r"[\x00-\x1f<>]+", "", Path(str(name or "")).name)[:120]
-    d = folder(base)
-    tmp = d.with_name("wallpaper.tmp")
+    d = folder(base, phone)
+    tmp = d.with_name(d.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
     for s in SIZES:
@@ -109,9 +142,9 @@ def save(base: Path, images: dict[str, bytes], name: str = "", fit: str = "fill"
     return info
 
 
-def remove(base: Path) -> bool:
-    """Back to AthanBox's wallpaper. True if there was a picture of your own."""
-    d = folder(base)
+def remove(base: Path, phone: str = "") -> bool:
+    """Back to AthanBox's wallpaper (phone: that phone back to the picture for every phone). True if there was one."""
+    d = folder(base, phone)
     had = d.exists()
     shutil.rmtree(d, ignore_errors=True)
     return had

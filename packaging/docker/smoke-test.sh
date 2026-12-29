@@ -106,7 +106,20 @@ curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d 
     | grep -q '"own_wallpaper": null' || { echo "FAIL: Back to AthanBox's wallpaper didn't"; exit 1; }
 curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | grep -q 'bg.color.bm.1.name="athanbox-wallpaper-480x272.jpg"' \
     || { echo "FAIL: the phone didn't get AthanBox's wallpaper back"; exit 1; }
-echo "ok: the phones' wallpaper can be changed and put back"
+# A picture for one phone wins over the one for every phone, and "Use the wallpaper for every phone" undoes it
+python3 -c 'import base64, json, sys
+def jpg(w, h):
+    return base64.b64encode(b"\xff\xd8\xff\xc0\x00\x11\x08" + h.to_bytes(2, "big") + w.to_bytes(2, "big") + b"\x03" + bytes(9) + b"\xff\xd9").decode()
+print(json.dumps({"mac": "805ec0000001", "name": "one.png", "images": {s: jpg(*map(int, s.split("x"))) for s in ("320x240", "480x272", "800x480", "1024x600")}}))' |
+    curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' --data-binary @- "$url/api/provisioning/wallpaper" \
+    | grep -q '"wallpaper": {' || { echo "FAIL: Choose a picture for this phone didn't keep it"; exit 1; }
+one=$(curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | sed -n 's/.*bg\.color\.bm\.1\.name="\([^"]*\)".*/\1/p')
+case "$one" in athanbox-wallpaper-????????-480x272.jpg) ;; *) echo "FAIL: the phone wasn't sent its own wallpaper ('$one')"; exit 1;; esac
+curl -fsS "$url${ppath}$one" -o /dev/null || { echo "FAIL: the phone couldn't download its own wallpaper"; exit 1; }
+curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d '{"mac": "805ec0000001"}' "$url/api/provisioning/wallpaper/reset" >/dev/null
+curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | grep -q 'bg.color.bm.1.name="athanbox-wallpaper-480x272.jpg"' \
+    || { echo "FAIL: the phone didn't go back to the wallpaper for every phone"; exit 1; }
+echo "ok: the phones' wallpaper can be changed and put back, for every phone and for one phone"
 curl -fsS "$url${ppath}athanbox-common.cfg" | grep -q 'tcpIpApp.sntp.gmtOffset=' || { echo "FAIL: a Polycom phone got no clock"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' \
      -d '{"mac": "80:5E:C0:00:00:02", "name": "Base", "lines": 2, "cordless": true, "keep": "1"}' \

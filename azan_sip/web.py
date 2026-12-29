@@ -651,6 +651,7 @@ class Service:
                            "label": provision.phone_name(accts),
                            "cordless": any(str(a.get("handset") or "").isdigit() for a in accts),
                            "keep": next((a.get("keep_lines") for a in accts if a.get("keep_lines")), []),
+                           "wallpaper": self._own_wallpaper(m),
                            "config": {"uploaded": phoneconfigs.uploaded(self.base, m),
                                       "from_phone": phoneconfigs.from_phone(self.base, m)},
                            "lines": [{"username": a.get("username"), "name": a.get("name", ""),
@@ -666,8 +667,8 @@ class Service:
                 "own_wallpaper": self._own_wallpaper(),
                 "shared": not self.primary}   # a site's port and public address are set in the first site
 
-    def _own_wallpaper(self) -> dict | None:
-        own = wallpaper.current(self.base)
+    def _own_wallpaper(self, phone: str = "") -> dict | None:
+        own = wallpaper.current(self.base, phone)
         return own and {"id": own["id"], "name": own["name"], "fit": own["fit"], "ago": max(0, int(time.time() - own["at"]))}
 
     def set_wallpaper(self, req: dict) -> dict:
@@ -679,21 +680,36 @@ class Service:
                 raw[size] = base64.b64decode(str(images.get(size) or "").split(",")[-1], validate=True)
             except (ValueError, binascii.Error):
                 raise ValueError("That picture didn't arrive whole. Choose it again") from None
-        info = wallpaper.save(self.base, raw, str(req.get("name") or ""), str(req.get("fit") or "fill"))
-        log.info("Remote provisioning: the phones' wallpaper is now %s (%s)", info["name"] or "a picture of your own", info["id"])
+        phone = self._wallpaper_phone(req.get("mac"))
+        info = wallpaper.save(self.base, raw, str(req.get("name") or ""), str(req.get("fit") or "fill"), phone)
+        log.info("Remote provisioning: the wallpaper of %s is now %s (%s)", f"phone {provision.pretty(phone)}" if phone else "every phone",
+                 info["name"] or "a picture of your own", info["id"])
         return self.provisioning()
 
-    def reset_wallpaper(self) -> dict:
-        """Phone wallpaper › Back to AthanBox's wallpaper."""
-        if wallpaper.remove(self.base):
-            log.info("Remote provisioning: the phones' wallpaper is back to AthanBox's own")
+    def _wallpaper_phone(self, raw) -> str:
+        """A phone's own wallpaper: its MAC address, if it's on the list ("" for every phone's)."""
+        if not raw:
+            return ""
+        m = provision.mac(str(raw))
+        if m not in provision.phones(self.cfg):
+            raise ValueError("Add the phone to the list first, then choose its wallpaper")
+        return m
+
+    def reset_wallpaper(self, req: dict | None = None) -> dict:
+        """Phone wallpaper › Back to AthanBox's wallpaper, or (mac) a phone back to the wallpaper for every phone."""
+        phone = provision.mac(str((req or {}).get("mac") or ""))
+        if wallpaper.remove(self.base, phone):
+            log.info("Remote provisioning: %s", f"phone {provision.pretty(phone)} has the wallpaper for every phone again"
+                     if phone else "the phones' wallpaper is back to AthanBox's own")
         return self.provisioning()
 
-    def wallpaper_preview(self, size: str) -> bytes:
-        """What the phones show now at one screen size, for the control panel."""
+    def wallpaper_preview(self, size: str, phone: str = "") -> bytes:
+        """What the phones (or one phone) show now at one screen size, for the control panel."""
         size = size if size in wallpaper.SIZES else "480x272"
-        own = wallpaper.current(self.base)
-        f = wallpaper.folder(self.base) / f"{size}.jpg" if own else provision.WALLPAPERS / f"athanbox-wallpaper-{size}.jpg"
+        phone = provision.mac(phone) if phone else ""
+        where = phone if wallpaper.current(self.base, phone) else "" if wallpaper.current(self.base) else None
+        f = (wallpaper.folder(self.base, where) / f"{size}.jpg" if where is not None
+             else provision.WALLPAPERS / f"athanbox-wallpaper-{size}.jpg")
         return f.read_bytes()
 
     def add_provision_phone(self, req: dict) -> dict:
@@ -2021,7 +2037,8 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/provisioning/wallpaper.jpg":   # Phone wallpaper: what the phones get now (?size=480x272)
                 if not svc.box:
                     return self._json({"ok": False, "error": "Remote provisioning is only on AthanBox"}, 404)
-                return self._send(200, svc.wallpaper_preview(parse_qs(url.query).get("size", [""])[0]), "image/jpeg",
+                q = parse_qs(url.query)
+                return self._send(200, svc.wallpaper_preview(q.get("size", [""])[0], q.get("mac", [""])[0]), "image/jpeg",
                                   extra={"Cache-Control": "no-store"})
             if p == "/api/security":   # the Security page: fail2ban, whitelist and blacklist
                 if not svc.security:
@@ -2178,7 +2195,7 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/provisioning/wallpaper/reset":
                 if not svc.box:
                     raise ValueError("Remote provisioning is only on AthanBox")
-                return self._json({"ok": True, **svc.reset_wallpaper()})
+                return self._json({"ok": True, **svc.reset_wallpaper(req)})
             if p == "/api/provisioning/config/remove":
                 return self._json({"ok": True, **svc.remove_phone_config(str(req.get("target") or ""))})
             if p == "/api/provisioning/update":

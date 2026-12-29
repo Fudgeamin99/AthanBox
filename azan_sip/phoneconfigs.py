@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import shutil
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -180,8 +181,11 @@ def remove_upload(base: Path, target: str) -> bool:
 
 def forget(base: Path, phone_mac: str):
     """A phone taken off remote provisioning: its uploaded config goes (so a new phone with that MAC address
-    doesn't get it). What it sent back stays, as a backup of its settings."""
+    doesn't get it), and so does its own wallpaper (wallpaper.py). What it sent back stays, as a backup of its
+    settings."""
     remove_upload(base, phone_mac)
+    if re.fullmatch(r"[0-9a-f]{12}", phone_mac or ""):
+        shutil.rmtree(folder(base) / "wallpaper-phones" / phone_mac, ignore_errors=True)
 
 
 # ------------------------------------------------------------------ the download
