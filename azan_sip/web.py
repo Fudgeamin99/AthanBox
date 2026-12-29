@@ -198,6 +198,54 @@ def local_ips() -> list[str]:
     return sorted(ip for ip in ips if not ip.startswith("127."))
 
 
+
+def _ip_of(text: str) -> str:
+    """The IP address in "1.2.3.4", "1.2.3.4:5060", "[2001:db8::1]:5060" or a SIP URI such as sip:101@1.2.3.4:5060;transport=udp,
+    or "" when there isn't one (a host name, say)."""
+    t = re.sub(r"^sips?:", "", str(text or "").strip().strip("<>")).split(";", 1)[0].split("?", 1)[0]
+    t = t.rsplit("@", 1)[-1]
+    if t.startswith("["):
+        t = t[1:t.find("]")] if "]" in t else t[1:]
+    elif t.count(":") == 1:
+        t = t.split(":", 1)[0]
+    try:
+        return str(ipaddress.ip_address(t.removeprefix("::ffff:")))
+    except ValueError:
+        return ""
+
+
+def _is_public(ip: str) -> bool:
+    a = ipaddress.ip_address(ip)
+    return not (a.is_private or a.is_loopback or a.is_link_local or a.is_multicast or a.is_unspecified)
+
+
+def phone_addresses(mac: str, signins: list[dict], fetched_from: str = "") -> tuple[str, str]:
+    """A phone's local IP (its own address on its network) and public IP (the address it reaches AthanBox from
+    when it's on another network, through that network's router), for the Phones list. Either is "" when not known.
+    From its SIP sign-in when it has one: the Contact it signs in with carries its own address, and the REGISTER
+    comes from its router's. Otherwise from the address it last downloaded its settings from. A phone on AthanBox's
+    own network has no public IP of its own here: its address is local."""
+    m = re.sub(r"[^0-9a-f]", "", str(mac).lower())
+    fetched = _ip_of(fetched_from)
+    pick = next((s for s in signins if m and m in re.sub(r"[^0-9a-f]", "", str(s.get("device") or "").lower())), None) \
+        or next((s for s in signins if fetched and _ip_of(s.get("from", "")) == fetched), None) \
+        or (signins[0] if signins else None)
+    local = public = ""
+    for ip, own in ((_ip_of(pick.get("contact", "")), True), (_ip_of(pick.get("from", "")), False)) if pick else ():
+        if not ip:
+            continue
+        if not _is_public(ip):
+            local = local or ip
+        elif not own:
+            public = public or ip
+    if fetched:   # the download adds what the sign-in didn't say
+        if not _is_public(fetched):
+            local = local or fetched
+        elif not pick:
+            public = fetched
+    return local, public
+
+
 def box_ip() -> str:
     """The address phones and PCs reach this AthanBox on (the one with the default route)."""
     ip = rtp.local_ip_for()
@@ -528,7 +576,10 @@ class Service:
         for m, accts in provision.phones(self.cfg).items():
             lines = {a.get("username"): n for n, a, _ in provision.lines_for(self.cfg, m)}
             last = seen.get(m, {})
+            local_ip, public_ip = phone_addresses(m, [s for a in accts for s in signed.get(str(a.get("username", "")).lower(), [])],
+                                                  last.get("ip", ""))
             phones.append({"mac": provision.pretty(m), "key": m, "fetched": last.get("ago"), "ip": last.get("ip", ""),
+                           "local_ip": local_ip, "public_ip": public_ip,
                            "model": last.get("model", ""), "brand": last.get("brand", ""), "name": next((a["phone"] for a in accts if a.get("phone")), ""),
                            "label": provision.phone_name(accts),
                            "cordless": any(str(a.get("handset") or "").isdigit() for a in accts),
@@ -538,8 +589,10 @@ class Service:
                                       "handset": a.get("handset"),
                                       "signed_in": bool(signed.get(str(a.get("username", "")).lower()))}
                                      for a in sorted(accts, key=lambda a: lines.get(a.get("username")) or 99)]})
+        recent = [{**x, **dict(zip(("local_ip", "public_ip"), phone_addresses(x["key"], [], x.get("ip", ""))))}
+                  for x in provision.PROVISIONER.recent(site=self.code)]
         return {**s, "links": links, "running": bool(root.provision_server), "error": root.provision_error,
-                "recent": provision.PROVISIONER.recent(site=self.code), "ip": box_ip(), "phones": phones,
+                "recent": recent, "ip": box_ip(), "phones": phones,
                 "shared": not self.primary}   # a site's port and public address are set in the first site
 
     def add_provision_phone(self, req: dict) -> dict:
