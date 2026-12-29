@@ -92,6 +92,21 @@ ppath=${path%/yealink/}/polycom/
 curl -fsS "$url${ppath}805ec0000001.cfg" | grep -q '805ec0000001-athanbox.cfg' || { echo "FAIL: a Polycom phone got no master file"; exit 1; }
 curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" | grep -q 'reg.1.auth.password=' || { echo "FAIL: a Polycom phone got no line"; exit 1; }
 curl -fsS "$url${ppath}athanbox-wallpaper-480x272.jpg" -o /dev/null || { echo "FAIL: the phone wallpaper isn't in the image"; exit 1; }
+# Phone wallpaper: a picture of your own (kept in /data) reaches the phones, and "Back to AthanBox's wallpaper" undoes it
+python3 -c 'import base64, json, sys
+def jpg(w, h):   # the smallest JPEG header with a size, as the control panel sends a real one
+    return base64.b64encode(b"\xff\xd8\xff\xc0\x00\x11\x08" + h.to_bytes(2, "big") + w.to_bytes(2, "big") + b"\x03" + bytes(9) + b"\xff\xd9").decode()
+print(json.dumps({"name": "ci.png", "images": {s: jpg(*map(int, s.split("x"))) for s in ("320x240", "480x272", "800x480", "1024x600")}}))' |
+    curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' --data-binary @- "$url/api/provisioning/wallpaper" \
+    | grep -q '"own_wallpaper": {' || { echo "FAIL: Choose a picture didn't keep the phones' wallpaper"; exit 1; }
+own=$(curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | sed -n 's/.*bg\.color\.bm\.1\.name="\([^"]*\)".*/\1/p')
+case "$own" in athanbox-wallpaper-????????-480x272.jpg) ;; *) echo "FAIL: the phone wasn't sent the new wallpaper ('$own')"; exit 1;; esac
+curl -fsS "$url${ppath}$own" -o /dev/null || { echo "FAIL: the phone couldn't download the new wallpaper"; exit 1; }
+curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d '{}' "$url/api/provisioning/wallpaper/reset" \
+    | grep -q '"own_wallpaper": null' || { echo "FAIL: Back to AthanBox's wallpaper didn't"; exit 1; }
+curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | grep -q 'bg.color.bm.1.name="athanbox-wallpaper-480x272.jpg"' \
+    || { echo "FAIL: the phone didn't get AthanBox's wallpaper back"; exit 1; }
+echo "ok: the phones' wallpaper can be changed and put back"
 curl -fsS "$url${ppath}athanbox-common.cfg" | grep -q 'tcpIpApp.sntp.gmtOffset=' || { echo "FAIL: a Polycom phone got no clock"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' \
      -d '{"mac": "80:5E:C0:00:00:02", "name": "Base", "lines": 2, "cordless": true, "keep": "1"}' \

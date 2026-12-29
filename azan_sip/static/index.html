@@ -1147,7 +1147,8 @@ function provLinkHTML(P){
       <div class="field"><label for="prov-port">Provisioning port</label><input type="number" min="1024" max="65535" id="prov-port" value="${esc(P.port||8766)}" onchange="provSet({port:+this.value})"><div class="hint">Only the provisioning links answer on this port, not the control panel. Every site uses it.</div></div>`}
       <div class="field"><label for="prov-allow">Allowed addresses (optional)</label><input type="text" id="prov-allow" value="${esc((P.allow||[]).join(", "))}" placeholder="Anyone with the link" spellcheck="false" onchange="provSet({allow:this.value})"><div class="hint">Only these addresses or ranges may download, such as the remote office's public IP. Separate them with commas.</div></div></div>
       <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.keys!==false?"checked":""} onchange="provSet({keys:this.checked})" aria-label="Quran keys"><span></span></span><span style="flex:1;min-width:0"><b>Quran keys</b> <span class="muted">· desk phones get speed-dial keys for Quran by phone (Makkah live and the Quran playlist, on the extensions set on Your phones), on the line keys just after AthanBox's lines. Switch off if those keys are used for something else.</span></span></label>
-      <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.wallpaper!==false?"checked":""} onchange="provSet({wallpaper:this.checked})" aria-label="Phone wallpaper"><span></span></span><span style="flex:1;min-width:0"><b>Phone wallpaper</b> <span class="muted">· desk phones with a colour screen get AthanBox's wallpaper, the Shahada in white on black, sized for their screen (Yealink T46, T48, T54, T57, T58 and others; Poly VVX 400 to 600, VVX 1500 and Edge E). Switching it off leaves the picture on phones that have it until it's changed on the phone.</span></span></label>
+      <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.wallpaper!==false?"checked":""} onchange="provSet({wallpaper:this.checked})" aria-label="Phone wallpaper"><span></span></span><span style="flex:1;min-width:0"><b>Phone wallpaper</b> <span class="muted">· desk phones with a colour screen get AthanBox's wallpaper, the Shahada in white on black (or a picture of your own, below), sized for their screen (Yealink T46, T48, T54, T57, T58 and others; Poly VVX 400 to 600, VVX 1500 and Edge E). Switching it off leaves the picture on phones that have it until it's changed on the phone.</span></span></label>
+      ${P.wallpaper!==false?provWallpaperHTML(P):""}
       <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.sync?"checked":""} onchange="provSet({sync:this.checked})" aria-label="Yealink phones send back their own settings"><span></span></span><span style="flex:1;min-width:0"><b>Yealink phones send back their own settings</b> <span class="muted">· Yealink phones keep the settings changed on the phone or its web page, and send them to AthanBox each time they change, so <b>Download config</b> has them. Settings changed on the phone then stay, even where AthanBox sends something else, so leave AthanBox's own lines alone on the phone. Poly / Polycom phones always send theirs.</span></span></label>
       <div class="row"><button class="btn small danger" onclick="provNewLink()">New link</button><span class="muted" style="font-size:13px">Makes a new link. Phones with the old one stop getting their settings until they have the new one.</span></div>`:""}</div>`;
 }
@@ -1156,7 +1157,66 @@ function provHowHTML(P){
       <b>1. Add the phone:</b> press <b>+ Add MAC address</b>, or <b>Assign numbers</b> on a phone that already asked, and choose an extension for each line (or each handset on a cordless base). Leave line 1 as <b>Not AthanBox</b> if it's your phone system's.<br>
       <b>2. The phone:</b> <b>Yealink:</b> on its web page go to <b>Settings → Auto Provision</b>, paste the Yealink link into <b>Server URL</b>, leave the user name and password empty, and press <b>Confirm</b> then <b>Auto Provision Now</b>. <b>Poly / Polycom:</b> on its web page go to <b>Settings → Provisioning Server</b>, set <b>Server Type</b> to HTTP, paste the Polycom link into <b>Server Address</b>, leave the user name and password empty, and press <b>Save</b>: the phone restarts and downloads its settings. On a network with your own DHCP server, DHCP option 66 can hand out the link instead.<br>
       <b>3. Phones outside this network:</b> on AthanBox's router, forward <b>TCP port ${esc(P.port||8766)}</b> (provisioning) and <b>UDP port ${esc(sipPort())}</b> (SIP) to <span class="mono">${esc(P.ip||"AthanBox")}</span>, fill in the <b>Public address</b> under <b>Link settings</b>, and give the phone the <b>From anywhere</b> link. The control panel stays private: only the links answer on port ${esc(P.port||8766)}.<br>
-      <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), AthanBox's <b>wallpaper</b> on desk phones with a colour screen, <b>Quran keys</b> on desk phones (on Polycom only when AthanBox's line is line 1, as Polycom speed dials use the first line), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away; <b>Reboot and update</b> also restarts it, for settings that only show after a restart, such as a Polycom's wallpaper. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
+      <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), AthanBox's <b>wallpaper</b> (or a picture of your own, under Link settings) on desk phones with a colour screen, <b>Quran keys</b> on desk phones (on Polycom only when AthanBox's line is line 1, as Polycom speed dials use the first line), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away; <b>Reboot and update</b> also restarts it, for settings that only show after a restart, such as a Polycom's wallpaper. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
+}
+// Phone wallpaper: AthanBox's own (the default) or a picture of your own, made here at each phone screen size
+const WP_SIZES=[[320,240],[480,272],[800,480],[1024,600]];
+let WP_DRAFT=null;   // a chosen picture not sent yet: {name, img, fit, images}
+function provWallpaperHTML(P){
+  const own=P.own_wallpaper, box="border-radius:6px;border:1px solid var(--line);background:#000;display:block";
+  const file=`<input type="file" id="prov-wpfile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" style="display:none" onchange="provWallpaperLoad(this)">`;
+  if(WP_DRAFT) return `<div class="card" style="margin:0 0 14px;padding:14px 16px;box-shadow:none;border:1px solid var(--line)">
+      <div style="font-size:14px;margin-bottom:10px"><b>New wallpaper</b> · <span class="mono" style="font-size:13px;overflow-wrap:anywhere">${esc(WP_DRAFT.name)}</span></div>
+      <div class="row" style="gap:14px;align-items:flex-end">
+        <div><img src="${WP_DRAFT.images["480x272"]}" width="240" height="136" style="${box}" alt="The new wallpaper on a wide phone screen"><div class="hint">Wide screens (Yealink T54, T46, Poly VVX 600)</div></div>
+        <div><img src="${WP_DRAFT.images["320x240"]}" width="160" height="120" style="${box}" alt="The new wallpaper on a smaller phone screen"><div class="hint">Smaller screens (Yealink T33, Poly VVX 400)</div></div></div>
+      <div class="row" style="gap:10px;margin-top:12px"><select style="width:auto;max-width:100%" aria-label="How the picture fills the screen" onchange="provWallpaperFit(this.value)">
+          <option value="fill" ${WP_DRAFT.fit==="fill"?"selected":""}>Fill the screen (cuts off the edges)</option>
+          <option value="fit" ${WP_DRAFT.fit==="fit"?"selected":""}>Show the whole picture (black bars)</option></select>
+        <button class="btn small primary" onclick="provWallpaperSave()">Send to the phones</button><button class="btn small" onclick="WP_DRAFT=null;provFill()">Cancel</button></div>${file}</div>`;
+  return `<div class="row" style="gap:14px;margin:0 0 14px;align-items:center">
+      <img src="api/provisioning/wallpaper.jpg?size=480x272&v=${own?own.id:"athanbox"}" width="240" height="136" style="${box}" alt="The phones' wallpaper now">
+      <div style="flex:1;min-width:220px"><div style="font-size:14px">${own?`<b>Your own picture</b> <span class="muted">· ${esc(own.name||"")}${own.name?" · ":""}chosen ${provAgo(own.ago)}</span>`:`<b>AthanBox's wallpaper</b> <span class="muted">· the default</span>`}</div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" onclick="provWallpaperPick()">Choose a picture</button>${own?`<button class="btn small" onclick="provWallpaperReset()">Back to AthanBox's wallpaper</button>`:""}</div>
+        <div class="hint" style="margin-top:6px">A JPG or PNG. AthanBox makes it the size of each phone's screen. ${own?"":"Until you choose one, the phones keep AthanBox's wallpaper."}</div></div>${file}</div>`;
+}
+function provWallpaperPick(){ const el=$("#prov-wpfile"); if(el){ el.value=""; el.click(); } }
+function provWallpaperDraw(img, w, h, fit){
+  const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d");
+  g.fillStyle="#000"; g.fillRect(0,0,w,h);
+  const k=(fit==="fit"?Math.min:Math.max)(w/img.naturalWidth, h/img.naturalHeight), dw=img.naturalWidth*k, dh=img.naturalHeight*k;
+  g.imageSmoothingQuality="high"; g.drawImage(img, (w-dw)/2, (h-dh)/2, dw, dh);
+  let q=0.9, url=c.toDataURL("image/jpeg", q);
+  while(url.length*3/4>950000 && q>0.4){ q-=0.15; url=c.toDataURL("image/jpeg", q); }
+  return url;
+}
+function provWallpaperMake(){ WP_DRAFT.images=Object.fromEntries(WP_SIZES.map(([w,h])=>[`${w}x${h}`, provWallpaperDraw(WP_DRAFT.img, w, h, WP_DRAFT.fit)])); }
+async function provWallpaperLoad(input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  await act(async()=>{
+    if(f.size>30e6) throw new Error("That picture is too large. Choose one under 30 MB");
+    const url=URL.createObjectURL(f), img=new Image();
+    try{ await new Promise((ok,bad)=>{ img.onload=ok; img.onerror=()=>bad(new Error("That file isn't a picture this browser can open. Choose a JPG or PNG")); img.src=url; }); }
+    finally{ setTimeout(()=>URL.revokeObjectURL(url), 1000); }
+    WP_DRAFT={name:f.name, img, fit:"fill"}; provWallpaperMake(); provFill();
+  });
+}
+function provWallpaperFit(v){ if(!WP_DRAFT) return; WP_DRAFT.fit=v; provWallpaperMake(); provFill(); }
+async function provWallpaperAfter(r, what){
+  PROV=r; provFill();
+  const n=provRows().filter(x=>x.state==="on").length;
+  if(n){ try{ const u=await api("api/provisioning/update", {mac:""}); PROV=u; provFill(); const ok=u.results.filter(x=>x.ok).length;
+    return toast(`${what} Asked ${ok} phone${ok===1?"":"s"} to download it now. Poly / Polycom phones show it after a restart (Reboot and update).`); }catch(e){} }
+  toast(`${what} Each phone gets it the next time it downloads its settings (press Update now, or Auto Provision Now on the phone).`);
+}
+async function provWallpaperSave(){
+  if(!WP_DRAFT) return;
+  await act(async()=>{ const d=WP_DRAFT, r=await api("api/provisioning/wallpaper", {name:d.name, fit:d.fit, images:d.images}); WP_DRAFT=null;
+    await provWallpaperAfter(r, "The phones' wallpaper is now your picture."); });
+}
+async function provWallpaperReset(){
+  if(!confirm("Go back to AthanBox's wallpaper, the Shahada in white on black? Your picture is removed from AthanBox.")) return;
+  await act(async()=>{ await provWallpaperAfter(await api("api/provisioning/wallpaper/reset", {}), "The phones' wallpaper is back to AthanBox's."); });
 }
 // Phone configs: download what a phone gets and what it sent back, and upload a config of your own to a phone
 const provKB = n=>n<1000?`${n} bytes`:`${Math.round(n/100)/10} KB`;

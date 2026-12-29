@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.21.0 - Choose your own wallpaper for the phones
+
+- **Your own picture:** Phones › Remote provisioning › Link settings › **Phone wallpaper** now shows the wallpaper the phones get, with **Choose a picture**. Pick a JPG or PNG and AthanBox makes it the size of each phone's screen (320×240, 480×272, 800×480 and 1024×600), shows how it looks on a wide and a smaller screen, and lets you choose **Fill the screen** (cuts off the edges) or **Show the whole picture** (black bars). **Send to the phones** keeps it and asks the signed-in phones to download it straight away. Yealink phones show it at once; Poly / Polycom phones show it after a restart (**Reboot and update**).
+- **AthanBox's wallpaper stays the default:** nothing changes until you choose a picture. **Back to AthanBox's wallpaper** removes your picture and the phones get the Shahada, white on black, again. Switching **Phone wallpaper** off still sends no wallpaper at all.
+- Each picture has its own file name, so the phones download a new one as soon as it changes. With several sites, each site has its own wallpaper. A factory reset removes the picture.
+- **Debian:** update as usual in Settings → Password and updates. The picture is kept in `/opt/azan-sip/phone-configs/wallpaper/`, which an update never touches. Nothing new to install: the browser makes the picture at each size, so the box needs no image library, and the phones download it from the provisioning link as before, so the firewall (`security.sh`, fail2ban) doesn't change.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The picture is in the `/data` volume (`/data/phone-configs/wallpaper/`), so it's kept when the image is updated. `compose.yaml` and the Dockerfile don't change.
+
 ## 0.20.0 - Ramadan and Eid follow Saudi Arabia's moonsighting by themselves
 
 - **Follows Saudi Arabia by itself, on to start with:** the first day of Ramadan, Eid al-Fitr, Eid al-Adha and every other Hijri date now come from Saudi Arabia, with nothing to set. AthanBox uses the **Umm al-Qura calendar**, Saudi Arabia's own official calendar, which is built in and needs no internet. When Saudi Arabia's Supreme Court announces that a month starts a day earlier or later than Umm al-Qura (as it did for Ramadan 1439 and Muharram 1443), AthanBox moves that month by itself, and every screen, phone sound, the Ramadan page, the timetable and the Calendar follow.
