@@ -17,7 +17,8 @@ Brands: the link names the brand, as each brand asks for its own file names: Yea
 DECT bases) and Polycom (VVX, Edge E, SoundPoint IP and Trio). Another brand is another entry in BRANDS.
 
 Wallpaper: desk phones with a colour screen also get AthanBox's wallpaper (the Shahada, white on black, in
-azan_sip/wallpapers/ at each screen size), unless "Phone wallpaper" is off.
+azan_sip/wallpapers/ at each screen size), unless "Phone wallpaper" is off, or a picture of your own chosen there
+(wallpaper.py), with "Back to AthanBox's wallpaper" to return to the Shahada.
 
 Phone configs (phoneconfigs.py): "Download config" gives the files a phone downloads here and the settings it
 sent back itself (Polycom always PUTs <mac>-phone.cfg and <mac>-web.cfg to the link; Yealink PUTs <mac>-local.cfg
@@ -39,7 +40,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import phoneconfigs, security, sites
+from . import phoneconfigs, security, sites, wallpaper as own_wallpaper
 from .sipserver import login
 
 log = logging.getLogger("azan-sip")
@@ -560,7 +561,8 @@ def quran_keys(cfg: dict) -> list[tuple[str, str]]:
 
 
 WALLPAPERS = Path(__file__).with_name("wallpapers")
-_WALLPAPER = re.compile(r"^athanbox-wallpaper-(\d{3,4}x\d{3})\.jpg$")
+# AthanBox's own (athanbox-wallpaper-480x272.jpg), or a picture of your own (athanbox-wallpaper-<id>-480x272.jpg)
+_WALLPAPER = re.compile(r"^athanbox-wallpaper-(?:([0-9a-f]{8})-)?(\d{3,4}x\d{3})\.jpg$")
 
 
 def wallpaper_size(brand: str, model_: str) -> str:
@@ -944,8 +946,9 @@ class Provisioner:
         shared = settings(next(iter(cfgs.values())))   # the port and public address: the first site's
         pic = _WALLPAPER.match(name)
         if pic:
-            f = WALLPAPERS / name
-            if s["wallpaper"] and f.is_file():
+            ident, size = pic.groups()
+            f = own_wallpaper.path(base, size, ident) if ident else WALLPAPERS / name
+            if s["wallpaper"] and f and f.is_file():
                 return 200, f.read_bytes(), "image/jpeg"
             return 404, b"Not found", plain
         key = brand.name.lower()
@@ -1010,10 +1013,11 @@ class Provisioner:
                      "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
         wallpaper = ""
         size = wallpaper_size(brand.name, model(agent)) if s["wallpaper"] else ""
-        if size and (WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file():
+        own = own_wallpaper.current(base) if size else None   # a picture of your own, else AthanBox's
+        if size and (own or (WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file()):
             # from the same link the phone used, so it works from outside the network too
             via = _host_from(host_header) and (host_header or "").strip()
-            wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{prefix}athanbox-wallpaper-{size}.jpg"
+            wallpaper = f"http://{via or f"{box_ip}:{shared['port']}"}{prefix}{own_wallpaper.file_name(size, own)}"
         reboot = self._restarting(phone, name) if record else False
         body = brand.phone_file(lines, host, sip_port, quran_keys(cfg), name, wallpaper, reboot)
         if brand is Yealink and mine:   # before AthanBox's lines, so those stay as AthanBox sets them

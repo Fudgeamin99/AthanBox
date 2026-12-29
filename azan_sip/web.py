@@ -9,6 +9,8 @@ password. Viewing the prayer times does not.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import collections
 import copy
 import html
@@ -32,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, gold, hijri, holidays, hostvol, kids, live, look, phoneconfigs, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, gold, hijri, holidays, hostvol, kids, live, look, phoneconfigs, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater, wallpaper
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -661,7 +663,38 @@ class Service:
         return {**s, "links": links, "running": bool(root.provision_server), "error": root.provision_error,
                 "recent": recent, "ip": box_ip(), "phones": phones,
                 "configs": {b: phoneconfigs.uploaded(self.base, f"all-{b}") for b in phoneconfigs.BRANDS},
+                "own_wallpaper": self._own_wallpaper(),
                 "shared": not self.primary}   # a site's port and public address are set in the first site
+
+    def _own_wallpaper(self) -> dict | None:
+        own = wallpaper.current(self.base)
+        return own and {"id": own["id"], "name": own["name"], "fit": own["fit"], "ago": max(0, int(time.time() - own["at"]))}
+
+    def set_wallpaper(self, req: dict) -> dict:
+        """Phone wallpaper › Choose a picture: the picture at each screen size, made by the control panel."""
+        images = req.get("images") if isinstance(req.get("images"), dict) else {}
+        raw = {}
+        for size in wallpaper.SIZES:
+            try:
+                raw[size] = base64.b64decode(str(images.get(size) or "").split(",")[-1], validate=True)
+            except (ValueError, binascii.Error):
+                raise ValueError("That picture didn't arrive whole. Choose it again") from None
+        info = wallpaper.save(self.base, raw, str(req.get("name") or ""), str(req.get("fit") or "fill"))
+        log.info("Remote provisioning: the phones' wallpaper is now %s (%s)", info["name"] or "a picture of your own", info["id"])
+        return self.provisioning()
+
+    def reset_wallpaper(self) -> dict:
+        """Phone wallpaper › Back to AthanBox's wallpaper."""
+        if wallpaper.remove(self.base):
+            log.info("Remote provisioning: the phones' wallpaper is back to AthanBox's own")
+        return self.provisioning()
+
+    def wallpaper_preview(self, size: str) -> bytes:
+        """What the phones show now at one screen size, for the control panel."""
+        size = size if size in wallpaper.SIZES else "480x272"
+        own = wallpaper.current(self.base)
+        f = wallpaper.folder(self.base) / f"{size}.jpg" if own else provision.WALLPAPERS / f"athanbox-wallpaper-{size}.jpg"
+        return f.read_bytes()
 
     def add_provision_phone(self, req: dict) -> dict:
         """Remote provisioning: add a phone in one step (its MAC address, a name and how many lines)."""
@@ -1985,6 +2018,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "Remote provisioning is only on AthanBox"}, 404)
                 name, body = svc.phone_config_zip(parse_qs(url.query).get("mac", [""])[0])
                 return self._send(200, body, "application/zip", extra={"Content-Disposition": f'attachment; filename="{name}"'})
+            if p == "/api/provisioning/wallpaper.jpg":   # Phone wallpaper: what the phones get now (?size=480x272)
+                if not svc.box:
+                    return self._json({"ok": False, "error": "Remote provisioning is only on AthanBox"}, 404)
+                return self._send(200, svc.wallpaper_preview(parse_qs(url.query).get("size", [""])[0]), "image/jpeg",
+                                  extra={"Cache-Control": "no-store"})
             if p == "/api/security":   # the Security page: fail2ban, whitelist and blacklist
                 if not svc.security:
                     return self._json({"ok": False, "error": "Security settings are only on AthanBox"}, 404)
@@ -2034,6 +2072,11 @@ class Handler(BaseHTTPRequestHandler):
                 q = parse_qs(url.query)
                 data = self._body(limit=phoneconfigs.MAX_SIZE + 1)
                 return self._json({"ok": True, **svc.upload_phone_config(q.get("target", [""])[0], data, q.get("name", [""])[0])})
+            if p == "/api/provisioning/wallpaper":   # Phone wallpaper: {name, fit, images: {"480x272": base64 JPEG, ...}}
+                if not svc.box:
+                    raise ValueError("Remote provisioning is only on AthanBox")
+                req = json.loads(self._body(limit=len(wallpaper.SIZES) * wallpaper.MAX_SIZE * 4 // 3 + 10_000) or b"{}")
+                return self._json({"ok": True, **svc.set_wallpaper(req)})
             if p == "/api/upload":
                 q = parse_qs(url.query)
                 name = Path(q.get("name", ["audio.wav"])[0]).name
@@ -2132,6 +2175,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not svc.box:
                     raise ValueError("Remote provisioning is only on AthanBox")
                 return self._json({"ok": True, **svc.assign_provision_phone(req), "config": svc.cfg})
+            if p == "/api/provisioning/wallpaper/reset":
+                if not svc.box:
+                    raise ValueError("Remote provisioning is only on AthanBox")
+                return self._json({"ok": True, **svc.reset_wallpaper()})
             if p == "/api/provisioning/config/remove":
                 return self._json({"ok": True, **svc.remove_phone_config(str(req.get("target") or ""))})
             if p == "/api/provisioning/update":
