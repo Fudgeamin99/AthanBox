@@ -1179,9 +1179,10 @@ function provWallpaperHTML(P, mac=""){
   const what=own?`<b>${one?"This phone's own picture":"Your own picture"}</b> <span class="muted">· ${esc(own.name||"")}${own.name?" · ":""}chosen ${provAgo(own.ago)}</span>`
     :one?`<b>The wallpaper for every phone</b> <span class="muted">· ${P.wallpaper===false?"switched off under Link settings":P.own_wallpaper?"your picture, from Link settings":"AthanBox's wallpaper"}</span>`
     :`<b>AthanBox's wallpaper</b> <span class="muted">· the default</span>`;
-  const back=own?`<button class="btn small" onclick="provWallpaperReset('${esc(mac)}')">${one?"Use the wallpaper for every phone":"Back to AthanBox's wallpaper"}</button>`:"";
+  // a phone's own picture is replaced by choosing another; only the picture for every phone has a way back (to AthanBox's)
+  const back=own&&!one?`<button class="btn small" onclick="provWallpaperReset('')">Back to AthanBox's wallpaper</button>`:"";
   const hint=one?(P.wallpaper===false?"Phone wallpaper is switched off under Link settings, so no phone gets a wallpaper until it's on again."
-      :own?"Only this phone gets it. The other phones keep the wallpaper for every phone.":"Choose a picture for this phone only. Until you do, it gets the wallpaper for every phone.")
+      :own?"Only this phone gets it. The other phones keep the wallpaper for every phone. Choose a picture to change it.":"Choose a picture for this phone only. Until you do, it gets the wallpaper for every phone.")
     :`A JPG or PNG. AthanBox makes it the size of each phone's screen. ${own?"":"Until you choose one, the phones keep AthanBox's wallpaper."} A phone can also have a picture of its own: open it in the list.`;
   return `<div class="row" style="gap:14px;margin:0 0 14px;align-items:center">
       <img src="api/provisioning/wallpaper.jpg?size=480x272${q}&v=${own?own.id:P.own_wallpaper?P.own_wallpaper.id:"athanbox"}" width="${one?192:240}" height="${one?109:136}" style="${box}" alt="${one?"This phone's wallpaper now":"The phones' wallpaper now"}">

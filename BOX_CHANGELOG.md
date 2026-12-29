@@ -6,6 +6,12 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.1 - No "Use the wallpaper for every phone" button
+
+- **Removed:** a phone's **Wallpaper** section no longer has the **Use the wallpaper for every phone** button. To change a phone's own picture, press **Choose a picture** and pick another. The section still says which wallpaper the phone gets: **This phone's own picture**, or **The wallpaper for every phone** (your picture from Link settings, or AthanBox's wallpaper). Removing a phone, or taking it off provisioning, still removes its picture.
+- **Debian:** update as usual in Settings → Password and updates. Only the control panel changes; nothing to install, and the pictures in `phone-configs/` stay as they are.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. Only the control panel in the image changes; `compose.yaml` doesn't, and the pictures in `/data` stay.
+
 ## 0.22.0 - A wallpaper for each phone
 
 - **A picture for one phone:** open a phone on Phones › Remote provisioning and its panel has a new **Wallpaper** section, with **Choose a picture for this phone**. It works like the picture for every phone: pick a JPG or PNG, see it on a wide and a smaller screen, choose **Fill the screen** or **Show the whole picture**, and **Send to this phone**. Only that phone gets it.

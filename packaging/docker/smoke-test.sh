@@ -106,7 +106,7 @@ curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d 
     | grep -q '"own_wallpaper": null' || { echo "FAIL: Back to AthanBox's wallpaper didn't"; exit 1; }
 curl -fsS "$url${ppath}805ec0000001-athanbox.cfg" -A 'FileTransport PolycomVVX-VVX_601-UA/6.4.0.0001' | grep -q 'bg.color.bm.1.name="athanbox-wallpaper-480x272.jpg"' \
     || { echo "FAIL: the phone didn't get AthanBox's wallpaper back"; exit 1; }
-# A picture for one phone wins over the one for every phone, and "Use the wallpaper for every phone" undoes it
+# A picture for one phone wins over the one for every phone (and goes when the phone's picture is removed)
 python3 -c 'import base64, json, sys
 def jpg(w, h):
     return base64.b64encode(b"\xff\xd8\xff\xc0\x00\x11\x08" + h.to_bytes(2, "big") + w.to_bytes(2, "big") + b"\x03" + bytes(9) + b"\xff\xd9").decode()
