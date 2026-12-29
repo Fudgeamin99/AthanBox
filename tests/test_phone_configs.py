@@ -165,5 +165,15 @@ class ZeroMac(Base):
         self.assertEqual(self.pv.recent(), [])
 
 
+class Seen(Base):
+    def test_kept_over_a_restart(self):
+        self.pv.attach(self.base)
+        self.get(cfg(), "yealink", f"{MAC}.cfg")
+        again = provision.Provisioner()
+        again.attach(self.base)
+        self.assertEqual([x["key"] for x in again.recent()], [MAC])
+        self.assertEqual(again.brand_of(MAC), "Yealink")
+
+
 if __name__ == "__main__":
     unittest.main()

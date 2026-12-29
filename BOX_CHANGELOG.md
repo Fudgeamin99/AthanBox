@@ -6,6 +6,13 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.19.1 - Phones that share an extension show Signed in again
+
+- **Fixed: both phones on one extension showed Never fetched.** 0.19.0 made each sign-in of a shared extension count for one phone only, but it needed the phone to have fetched its settings since AthanBox last started, and an update restarts AthanBox. So two phones sharing an extension, both on and signed in, showed **Never fetched** after updating. Now, when the sign-ins can't be told apart, they go to the phones that fetched their settings, newest first, and when there are as many sign-ins as phones, every one of those phones shows **Signed in**. A phone that has never fetched its settings still doesn't take another phone's only sign-in.
+- **Kept over a restart:** which phones fetched their settings, when, from where and their model are now kept in `provisioning-seen.json` next to AthanBox's settings, so an update or a restart no longer turns every phone into **Never fetched** until its next daily check. An update never touches the file; a factory reset removes it.
+- **Debian:** update as usual in Settings → Password and updates. The file is `/opt/azan-sip/provisioning-seen.json`. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The file is in the `/data` volume. `compose.yaml` doesn't change.
+
 ## 0.19.0 - Download a phone's config, and upload configs to the phones
 
 - **Download config:** on Phones › Remote provisioning, open a phone and press **Download config** for a zip of its config: the files it downloads from AthanBox, exactly as AthanBox sends them today (with the SIP passwords of its AthanBox lines), and the settings the phone sent back itself, the ones changed on the phone or its web page. **Download all configs**, on the new **Phone configs** card under the list, gives every phone's in one zip, a folder for each phone.
