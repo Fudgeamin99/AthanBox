@@ -30,6 +30,7 @@ live recitation from Makkah and 701 for the Quran playlist, on their AthanBox li
 from __future__ import annotations
 
 import ipaddress
+import json
 import logging
 import re
 import secrets
@@ -44,6 +45,7 @@ from .sipserver import login
 log = logging.getLogger("azan-sip")
 
 DEFAULT_PORT = 8766
+SEEN_FILE = "provisioning-seen.json"
 PREFIX = "/provision/"
 _KEY = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 _HOST = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
@@ -813,6 +815,32 @@ class Provisioner:
         # "Reboot and update" on a Polycom: mac -> {"until": when it gives up, "sent": when the restarting
         # check-sync went (0: not yet)}. While it's here the phone's file says to restart on check-sync
         self.restarts: dict[str, dict] = {}
+        self.seen_file: Path | None = None   # where `seen` is kept, so a restart doesn't forget the phones
+
+    def attach(self, base: Path):
+        """Keep the phones' last downloads in <base>/provisioning-seen.json, so after a restart (an update, say)
+        the Phones page still knows which phones fetched their settings, from where, and their model."""
+        self.seen_file = Path(base) / SEEN_FILE
+        try:
+            data = json.loads(self.seen_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if isinstance(data, dict):
+            with self.lock:
+                for k, v in data.items():
+                    if isinstance(v, dict) and isinstance(v.get("at"), (int, float)) and k not in self.seen:
+                        self.seen[k] = v
+
+    def _save_seen(self):
+        if not self.seen_file:
+            return
+        try:
+            tmp = self.seen_file.with_name(SEEN_FILE + ".tmp")
+            with self.lock:
+                tmp.write_text(json.dumps(self.seen), encoding="utf-8")
+            tmp.replace(self.seen_file)
+        except OSError as exc:
+            log.debug("Provisioning: couldn't keep the phones' downloads (%s)", exc)
 
     def brand_of(self, phone_mac: str, site: str = sites.MAIN) -> str:
         """The brand of a phone's last download ("Yealink", "Polycom"; "" if it hasn't asked yet)."""
@@ -959,6 +987,7 @@ class Provisioner:
                                     "model": model(agent), "lines": [a.get("username") for _, a, _ in lines], "site": site}
                 if len(self.seen) > 200:
                     del self.seen[min(self.seen, key=lambda k: self.seen[k]["at"])]
+            self._save_seen()
         if not lines:
             if record:
                 log.info("Provisioning: %s phone %s (%s) asked for its settings, but no desk phone has that MAC "

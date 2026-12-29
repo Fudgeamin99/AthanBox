@@ -71,6 +71,23 @@ class OwnSignins(unittest.TestCase):
         self.assertEqual(got[(self.POLY, "103")], [a])
         self.assertEqual(got[(self.OTHER, "103")], [b])
 
+    def test_both_phones_signed_in_before_either_fetched(self):
+        # after a restart, before the phones download their settings again: two sign-ins, two phones
+        a = signin("sip:103@192.168.0.40", "45.146.61.162:5060", "PolycomVVX-VVX_411-UA/6.4")
+        b = signin("sip:103@192.168.0.41", "45.146.61.162:5061", "PolycomVVX-VVX_411-UA/6.4")
+        got = own_signins({self.POLY: ["103"], self.OTHER: ["103"]}, {"103": [a, b]}, {})
+        self.assertTrue(got.get((self.POLY, "103")))
+        self.assertTrue(got.get((self.OTHER, "103")))
+
+    def test_both_behind_one_router_both_fetched(self):
+        a = signin("sip:103@192.168.0.40", "45.146.61.162:5060", "PolycomVVX-VVX_411-UA/6.4")
+        b = signin("sip:103@192.168.0.41", "45.146.61.162:5061", "PolycomVVX-VVX_411-UA/6.4")
+        seen = {self.POLY: {"ip": "45.146.61.162", "brand": "Polycom", "at": 10},
+                self.OTHER: {"ip": "45.146.61.162", "brand": "Polycom", "at": 5}}
+        got = own_signins({self.POLY: ["103"], self.OTHER: ["103"]}, {"103": [a, b]}, seen)
+        self.assertEqual(len(got[(self.POLY, "103")]) + len(got[(self.OTHER, "103")]), 2)
+        self.assertTrue(got[(self.POLY, "103")] and got[(self.OTHER, "103")])
+
     def test_extension_on_one_phone_keeps_every_sign_in(self):
         a = signin("sip:101@10.0.0.2", "10.0.0.2:5060")
         self.assertEqual(own_signins({MAC: ["101"]}, {"101": [a]}, {}), {(MAC, "101"): [a]})

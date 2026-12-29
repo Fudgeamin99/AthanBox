@@ -287,6 +287,15 @@ def own_signins(phones: dict[str, list[str]], signed: dict[str, list[dict]], see
             used.add(i)
             took.add(m)
             out.setdefault((m, u), []).append(ins[i])
+        # Sign-ins nothing ties to a phone (the phones are behind one router, or haven't fetched since AthanBox
+        # started): to the phones that fetched their settings, newest first; and when there are as many sign-ins
+        # as phones left, every phone left is signed in, whichever sign-in is whose
+        left = [i for i in range(len(ins)) if i not in used and not any(m in re.sub(r"[^0-9a-f]", "", str(ins[i].get("device") or "").lower()) for m in macs)]
+        rest = [m for m in macs if m not in took]
+        fetched = sorted((m for m in rest if seen.get(m)), key=lambda m: -(seen[m].get("at") or 0))
+        order = rest if len(left) >= len(rest) else fetched
+        for i, m in zip(left, order):
+            out.setdefault((m, u), []).append(ins[i])
     return out
 
 
@@ -926,6 +935,7 @@ class Service:
         """Box mode: until first-time setup is done, a one-time code (QR on the screen) lets a phone in."""
         self.box = True
         self.security = security.Security(self.base, docker=updater.DOCKER)
+        provision.PROVISIONER.attach(self.base)   # the phones that fetched their settings, kept over a restart
         with self.lock:
             self._sync_provision_server()
         if not self.configured():
@@ -942,7 +952,7 @@ class Service:
                 self.app.stop_audio()
             self._stop_scheduler()
             self.regs.stop_all()
-            for name in ("config.toml", "config.toml.bak", "config.tmp", "timetable.csv"):
+            for name in ("config.toml", "config.toml.bak", "config.tmp", "timetable.csv", provision.SEEN_FILE):
                 (self.base / name).unlink(missing_ok=True)
             shutil.rmtree(phoneconfigs.folder(self.base), ignore_errors=True)   # the phone configs
             if self.audio_dir.is_dir():
