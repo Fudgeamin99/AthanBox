@@ -18,7 +18,8 @@ DECT bases) and Polycom (VVX, Edge E, SoundPoint IP and Trio). Another brand is 
 
 Wallpaper: desk phones with a colour screen also get AthanBox's wallpaper (the Shahada, white on black, in
 azan_sip/wallpapers/ at each screen size), unless "Phone wallpaper" is off, or a picture of your own chosen there
-(wallpaper.py), with "Back to AthanBox's wallpaper" to return to the Shahada.
+(wallpaper.py), with "Back to AthanBox's wallpaper" to return to the Shahada. A phone can have its own picture,
+chosen on its panel; a phone without one gets the picture for every phone.
 
 Phone configs (phoneconfigs.py): "Download config" gives the files a phone downloads here and the settings it
 sent back itself (Polycom always PUTs <mac>-phone.cfg and <mac>-web.cfg to the link; Yealink PUTs <mac>-local.cfg
@@ -1013,7 +1014,8 @@ class Provisioner:
                      "s" if len(lines) > 1 else "", ", ".join(f"{a.get('username')} on line {n}" for n, a, _ in lines))
         wallpaper = ""
         size = wallpaper_size(brand.name, model(agent)) if s["wallpaper"] else ""
-        own = own_wallpaper.current(base) if size else None   # a picture of your own, else AthanBox's
+        # this phone's own picture, else the one for every phone, else AthanBox's
+        own = own_wallpaper.for_phone(base, phone) if size else None
         if size and (own or (WALLPAPERS / f"athanbox-wallpaper-{size}.jpg").is_file()):
             # from the same link the phone used, so it works from outside the network too
             via = _host_from(host_header) and (host_header or "").strip()

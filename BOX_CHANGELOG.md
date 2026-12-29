@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.0 - A wallpaper for each phone
+
+- **A picture for one phone:** open a phone on Phones › Remote provisioning and its panel has a new **Wallpaper** section, with **Choose a picture for this phone**. It works like the picture for every phone: pick a JPG or PNG, see it on a wide and a smaller screen, choose **Fill the screen** or **Show the whole picture**, and **Send to this phone**. Only that phone gets it.
+- **Falls back by itself:** a phone without a picture of its own gets the picture chosen for every phone under Link settings › Phone wallpaper, and without that, AthanBox's wallpaper, the Shahada. **Use the wallpaper for every phone** on a phone's panel removes its own picture. **Back to AthanBox's wallpaper** under Link settings only changes the picture for every phone: phones with their own keep it. Switching **Phone wallpaper** off still sends no wallpaper to any phone.
+- Cordless bases have no Wallpaper section, as they get no wallpaper. Taking a phone off provisioning, or removing it, removes its picture, so a new phone with that MAC address doesn't get it.
+- **Debian:** update as usual in Settings → Password and updates. A phone's picture is kept in `/opt/azan-sip/phone-configs/wallpaper-phones/<MAC>/`, inside the folder an update never touches. Nothing new to install, and the firewall (`security.sh`, fail2ban) doesn't change.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The pictures are in the `/data` volume (`/data/phone-configs/wallpaper-phones/`). `compose.yaml` and the Dockerfile don't change.
+
 ## 0.21.0 - Choose your own wallpaper for the phones
 
 - **Your own picture:** Phones › Remote provisioning › Link settings › **Phone wallpaper** now shows the wallpaper the phones get, with **Choose a picture**. Pick a JPG or PNG and AthanBox makes it the size of each phone's screen (320×240, 480×272, 800×480 and 1024×600), shows how it looks on a wide and a smaller screen, and lets you choose **Fill the screen** (cuts off the edges) or **Show the whole picture** (black bars). **Send to the phones** keeps it and asks the signed-in phones to download it straight away. Yealink phones show it at once; Poly / Polycom phones show it after a restart (**Reboot and update**).
