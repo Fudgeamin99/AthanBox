@@ -1125,7 +1125,7 @@ function provFill(){
       <p class="sub" style="margin:0">Desk phones download their AthanBox line, with auto-answer on, and the right time from one link, so nobody types SIP details on the phone. Yealink desk phones and cordless bases, and Poly / Polycom desk phones.</p></div>
       <label class="row" style="gap:10px;font-size:14px;color:var(--muted)">Provisioning <span class="switch"><input type="checkbox" ${P.enabled?"checked":""} onchange="provSet({enabled:this.checked})" aria-label="Remote provisioning"><span></span></span></label></div>
     ${P.error?`<div class="banner bad">${ICON.warn}<div>${esc(P.error)}</div></div>`:""}
-    ${P.enabled?provLinkHTML(P)+`<div class="card" id="provphones"></div>`+provHowHTML(P)
+    ${P.enabled?provLinkHTML(P)+`<div class="card" id="provphones"></div>`+provConfigsHTML(P)+provHowHTML(P)
       :`<div class="card empty">Switch on <b>Provisioning</b> to get the link for your desk phones.</div>`}
     ${PV.modal?provModalHTML():""}`;
   provList();
@@ -1146,6 +1146,7 @@ function provLinkHTML(P){
       <div class="field"><label for="prov-allow">Allowed addresses (optional)</label><input type="text" id="prov-allow" value="${esc((P.allow||[]).join(", "))}" placeholder="Anyone with the link" spellcheck="false" onchange="provSet({allow:this.value})"><div class="hint">Only these addresses or ranges may download, such as the remote office's public IP. Separate them with commas.</div></div></div>
       <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.keys!==false?"checked":""} onchange="provSet({keys:this.checked})" aria-label="Quran keys"><span></span></span><span style="flex:1;min-width:0"><b>Quran keys</b> <span class="muted">· desk phones get speed-dial keys for Quran by phone (Makkah live and the Quran playlist, on the extensions set on Your phones), on the line keys just after AthanBox's lines. Switch off if those keys are used for something else.</span></span></label>
       <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.wallpaper!==false?"checked":""} onchange="provSet({wallpaper:this.checked})" aria-label="Phone wallpaper"><span></span></span><span style="flex:1;min-width:0"><b>Phone wallpaper</b> <span class="muted">· desk phones with a colour screen get AthanBox's wallpaper, the Shahada in white on black, sized for their screen (Yealink T46, T48, T54, T57, T58 and others; Poly VVX 400 to 600, VVX 1500 and Edge E). Switching it off leaves the picture on phones that have it until it's changed on the phone.</span></span></label>
+      <label class="row" style="gap:10px;font-size:14px;margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><span class="switch" style="flex:none"><input type="checkbox" ${P.sync?"checked":""} onchange="provSet({sync:this.checked})" aria-label="Yealink phones send back their own settings"><span></span></span><span style="flex:1;min-width:0"><b>Yealink phones send back their own settings</b> <span class="muted">· Yealink phones keep the settings changed on the phone or its web page, and send them to AthanBox each time they change, so <b>Download config</b> has them. Settings changed on the phone then stay, even where AthanBox sends something else, so leave AthanBox's own lines alone on the phone. Poly / Polycom phones always send theirs.</span></span></label>
       <div class="row"><button class="btn small danger" onclick="provNewLink()">New link</button><span class="muted" style="font-size:13px">Makes a new link. Phones with the old one stop getting their settings until they have the new one.</span></div>`:""}</div>`;
 }
 function provHowHTML(P){
@@ -1154,6 +1155,52 @@ function provHowHTML(P){
       <b>2. The phone:</b> <b>Yealink:</b> on its web page go to <b>Settings → Auto Provision</b>, paste the Yealink link into <b>Server URL</b>, leave the user name and password empty, and press <b>Confirm</b> then <b>Auto Provision Now</b>. <b>Poly / Polycom:</b> on its web page go to <b>Settings → Provisioning Server</b>, set <b>Server Type</b> to HTTP, paste the Polycom link into <b>Server Address</b>, leave the user name and password empty, and press <b>Save</b>: the phone restarts and downloads its settings. On a network with your own DHCP server, DHCP option 66 can hand out the link instead.<br>
       <b>3. Phones outside this network:</b> on AthanBox's router, forward <b>TCP port ${esc(P.port||8766)}</b> (provisioning) and <b>UDP port ${esc(sipPort())}</b> (SIP) to <span class="mono">${esc(P.ip||"AthanBox")}</span>, fill in the <b>Public address</b> under <b>Link settings</b>, and give the phone the <b>From anywhere</b> link. The control panel stays private: only the links answer on port ${esc(P.port||8766)}.<br>
       <span class="muted">The phones get <b>auto-answer</b> on AthanBox's line, intercom answering with the microphone off, Auto Intercom on cordless handsets, <b>the clock</b> (AthanBox's time zone from the Prayer times page, daylight saving and an internet time server), AthanBox's <b>wallpaper</b> on desk phones with a colour screen, <b>Quran keys</b> on desk phones (on Polycom only when AthanBox's line is line 1, as Polycom speed dials use the first line), and a daily check for changes. <b>Update now</b> on a phone asks it to download its settings again straight away; <b>Reboot and update</b> also restarts it, for settings that only show after a restart, such as a Polycom's wallpaper. The link is plain http, so anyone who can see the traffic between the phone and AthanBox could read the SIP password: use the allowed addresses to keep it to your own sites. A wrong link is logged, and fail2ban's <b>Control panel</b> jail bans an address that keeps guessing.</span></p></details></div>`;
+}
+// Phone configs: download what a phone gets and what it sent back, and upload a config of your own to a phone
+const provKB = n=>n<1000?`${n} bytes`:`${Math.round(n/100)/10} KB`;
+function provUploadedHTML(u, target){
+  return u?`<div class="row" style="gap:8px;margin-top:6px"><span class="pill ok">${esc(u.brand==="polycom"?"Polycom":"Yealink")}</span><span class="mono" style="font-size:13px;overflow-wrap:anywhere">${esc(u.name)}</span><span class="muted" style="font-size:13px">${provKB(u.size)} · uploaded ${provAgo(u.ago)}</span><button class="btn small" onclick="provConfigRemove('${esc(target)}')">Remove</button></div>`:"";
+}
+function provConfigsHTML(P){
+  const c=P.configs||{}, n=(P.phones||[]).length;
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Phone configs</h2>
+      <div class="row" style="gap:8px">${n?`<button class="btn small" onclick="provConfigDownload('')">Download all configs</button>`:""}<button class="btn small" onclick="provConfigPick('all')">Upload a config for every phone</button></div></div>
+    <p class="muted" style="margin:0 0 4px;font-size:13.5px"><b>Download</b> gives a zip with what AthanBox sends each phone and the settings each phone sent back itself. <b>Upload</b> a Yealink (.cfg, key = value lines) or Poly / Polycom (XML) config, and every phone of that brand gets it with its settings: it can change AthanBox's shared settings, but AthanBox's own lines, auto-answer on them, the Quran keys and the wallpaper stay as AthanBox sets them. To send it to one phone only, open that phone in the list above.</p>
+    ${provUploadedHTML(c.yealink,"all-yealink")}${provUploadedHTML(c.polycom,"all-polycom")}
+    <input type="file" id="prov-cfgfile" accept=".cfg,.xml,.txt,text/plain,text/xml,application/xml" style="display:none" onchange="provConfigUpload(this)"></div>`;
+}
+function provPhoneConfigHTML(r){
+  const c=r.config||{}, back=c.from_phone||[];
+  return `<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0;font-size:15px">Phone config</h3>
+      <div class="row" style="gap:8px"><button class="btn small" onclick="provConfigDownload('${esc(r.key)}')">Download config</button><button class="btn small" onclick="provConfigPick('${esc(r.key)}')">Upload a config</button></div></div>
+    <div class="hint" style="margin:6px 0 0">${back.length?`Settings this phone sent back: ${back.map(x=>`<span class="mono">${esc(x.file)}</span> (${provAgo(x.ago)})`).join(", ")}. They're in the download with what AthanBox sends it.`
+      :r.brand==="Polycom"?"The download has what AthanBox sends this phone. Settings changed on the phone or its web page are added when the phone sends them, the next time one changes."
+      :`The download has what AthanBox sends this phone. ${PROV&&PROV.sync?"Settings changed on the phone are added when it sends them, the next time one changes.":"For the settings changed on a Yealink phone too, switch on <b>Yealink phones send back their own settings</b> under Link settings."}`}</div>
+    ${c.uploaded?provUploadedHTML(c.uploaded, r.key)+`<div class="hint" style="margin-top:4px">This phone gets it with its settings, before AthanBox's own lines.</div>`:""}</div>`;
+}
+async function provConfigDownload(m){
+  await act(async()=>{
+    let r; try{ r=await fetch("api/provisioning/config"+(m?`?mac=${encodeURIComponent(m)}`:""), {headers:{"X-Azan-Panel":"1"}}); }catch(e){ throw new Error("Can't reach AthanBox. Check it's switched on and connected."); }
+    if(!r.ok){ const j=await r.json().catch(()=>({})); if(r.status===401&&j.login){ await unlock(); return provConfigDownload(m); } throw new Error(j.error||("Error "+r.status)); }
+    const name=((r.headers.get("Content-Disposition")||"").match(/filename="([^"]+)"/)||[])[1]||"athanbox-phone-config.zip";
+    const url=URL.createObjectURL(await r.blob()), a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  });
+}
+let PROV_CFG_TARGET="";
+function provConfigPick(t){ PROV_CFG_TARGET=t; const el=$("#prov-cfgfile"); if(el){ el.value=""; el.click(); } }
+async function provConfigUpload(input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  const t=PROV_CFG_TARGET;
+  await act(async()=>{ const r=await api(`api/provisioning/config?target=${encodeURIComponent(t)}&name=${encodeURIComponent(f.name)}`, await f.arrayBuffer(), true); PROV=r; provFill();
+    const who=t==="all"?`every ${r.uploaded.brand==="polycom"?"Polycom":"Yealink"} phone`:"this phone";
+    const row=t!=="all"&&provRows().find(x=>x.key===t), signed=t==="all"?provRows().some(x=>x.state==="on"):row&&row.state==="on";
+    if(signed){ try{ const u=await api("api/provisioning/update", {mac:t==="all"?"":row.mac}); PROV=u; provFill(); const ok=u.results.filter(x=>x.ok).length; return toast(`Uploaded for ${who}. Asked ${ok} phone${ok===1?"":"s"} to download it now.`); }catch(e){} }
+    toast(`Uploaded for ${who}. ${t==="all"?"Each phone":"The phone"} gets it the next time it downloads its settings (press Update now, or Auto Provision Now on the phone).`); });
+}
+async function provConfigRemove(t){
+  if(!confirm(`Remove the uploaded config for ${t.startsWith("all-")?"every "+(t==="all-polycom"?"Polycom":"Yealink")+" phone":"this phone"}? Settings it already changed on the phones stay until they're changed again.`)) return;
+  await act(async()=>{ const r=await api("api/provisioning/config/remove", {target:t}); PROV=r; provFill(); }, "Removed");
 }
 // The list (or, with a phone open, the list beside that phone). Redrawn alone while typing in the search box.
 function provList(){
@@ -1232,6 +1279,7 @@ function provDetailHTML(r){
     <h2 style="font-size:20px;margin:6px 0 2px">${esc(r.label||r.mac)}</h2>
     <div class="muted" style="font-size:13px;margin-bottom:14px">${[provModel(r), r.local_ip&&`Local IP ${esc(r.local_ip)}`, r.public_ip&&`Public IP ${esc(r.public_ip)}`, !r.local_ip&&!r.public_ip&&r.ip&&esc(r.ip), r.fetched!=null?`fetched its settings ${provAgo(r.fetched)}`:"hasn't fetched its settings yet"].filter(Boolean).join(" · ")}</div>
     <div id="provdraft">${provDraftHTML()}</div>
+    ${provPhoneConfigHTML(r)}
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-top:16px">
       <button class="btn danger" onclick="provRemove()">Remove phone</button>
       <div class="row"><button class="btn" ${on?"title=\"Play the test chime on this phone only\"":"disabled title=\"Not signed in yet: give it the link, or press Auto Provision Now on the phone\""} onclick="provTest('${esc(r.key)}')">${ICON.play} Test</button><button class="btn" ${on?"":"disabled title=\"Not signed in yet: press Auto Provision Now on the phone the first time\""} onclick="provUpdate('${esc(r.mac)}')">Update now</button><button class="btn" ${on?"title=\"Restart the phone as it updates, so settings that need a restart (such as a Polycom's wallpaper) show straight away\"":"disabled title=\"Not signed in yet: press Auto Provision Now on the phone the first time\""} onclick="provUpdate('${esc(r.mac)}',true)">Reboot and update</button><button class="btn primary" onclick="provSave()">Save</button></div></div>`;

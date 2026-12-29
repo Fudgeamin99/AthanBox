@@ -1,6 +1,7 @@
 """Self-update from the GitHub repository.
 
-Your settings (config.toml), recordings (audio/), timetable.csv and logs are never touched:
+Your settings (config.toml), recordings (audio/), timetable.csv, phone configs (phone-configs/), other sites
+(sites/) and logs are never touched:
 only the program files are replaced. The previous version is kept in backups/ so it can be
 restored from the control panel. A box installed with packaging/box/install.sh updates to each new
 AthanBox release (tagged box-vX.Y.Z, the same versions the Docker image gets). If the folder is a git
@@ -39,7 +40,7 @@ UA = {"User-Agent": f"azan-sip/{__version__}", "Accept": "application/vnd.github
 # Never overwritten or deleted by an update.
 USER_FILES = {"config.toml", "config.toml.bak", "config.tmp", "timetable.csv", ".installed.json", ".sessions.json",
               ".sip_bindings.json", "kids.json", "kids.tmp"}
-USER_DIRS = {"audio", "auth", "backups", "security", ".git", "__pycache__"}
+USER_DIRS = {"audio", "auth", "backups", "security", "phone-configs", "sites", ".git", "__pycache__"}
 KEEP_BACKUPS = 3
 
 # The Docker image sets AZAN_DOCKER=1: there the program is replaced by pulling a new image,

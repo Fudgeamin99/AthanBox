@@ -95,6 +95,20 @@ curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' \
      -d '{"mac": "80:5E:C0:00:00:02", "name": "Base", "lines": 2, "cordless": true, "keep": "1"}' \
      "$url/api/provisioning/add" | grep -q '"handset": 2' || { echo "FAIL: Add a phone didn't add a cordless base"; exit 1; }
 curl -fsS "$url${path}805ec0000002.cfg" | grep -q '^handset.2.incoming_lines = 1,3' || { echo "FAIL: the cordless base got no handset lines"; exit 1; }
+# Phone configs: a phone sends its own settings back, a config uploaded for it reaches it, and Download config has both
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT --data-binary '<PHONE_CONFIG><OVERRIDES up.x="1"/></PHONE_CONFIG>' "$url${ppath}805ec0000001-phone.cfg")
+[ "$code" = 201 ] || { echo "FAIL: a phone sending its settings back got $code (expected 201)"; exit 1; }
+# (it last asked as a Polycom phone, above, so its config is a Polycom one)
+printf '<polycomConfig up.backlight.idleIntensity="1" />\n' | curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' --data-binary @- \
+     "$url/api/provisioning/config?target=805ec0000001&name=ci.cfg" | grep -q '"uploaded"' || { echo "FAIL: Upload a config didn't keep it"; exit 1; }
+curl -fsS "$url${ppath}805ec0000001.cfg" | grep -q '805ec0000001-custom.cfg' || { echo "FAIL: the phone's master file doesn't list the uploaded config"; exit 1; }
+curl -fsS "$url${ppath}805ec0000001-custom.cfg" | grep -q 'idleIntensity' || { echo "FAIL: the uploaded config didn't reach the phone"; exit 1; }
+zip=$(mktemp)
+curl -fsS -b "$jar" -o "$zip" "$url/api/provisioning/config?mac=805ec0000001" || { echo "FAIL: Download config didn't answer"; exit 1; }
+python3 -c 'import sys, zipfile; n = zipfile.ZipFile(sys.argv[1]).namelist(); sys.exit(0 if any(x.endswith("805ec0000001-phone.cfg") for x in n) and any("uploaded/" in x and x.endswith(".cfg") for x in n) else 1)' "$zip" \
+    || { echo "FAIL: Download config is missing what the phone sent or what was uploaded"; exit 1; }
+rm -f "$zip"
+echo "ok: phone configs download and upload"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$url/provision/not-the-right-key-at-all-0000/yealink/y000000000077.cfg")
 [ "$code" = 404 ] || { echo "FAIL: a wrong provisioning link answered $code (expected 404)"; exit 1; }
 curl -fsS -b "$jar" -H 'X-Azan-Panel: 1' -H 'Content-Type: application/json' -d '{"enabled": false}' "$url/api/provisioning" >/dev/null

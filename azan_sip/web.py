@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, cameras, crypto, gold, holidays, hostvol, kids, live, look, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
+from . import __version__, cameras, crypto, gold, holidays, hostvol, kids, live, look, phoneconfigs, provision, quranline, ramadan, rtp, screens, security, sip, sipserver, sites, tomlw, updater
 from .auth import COOKIE, SESSION_SECONDS, Auth, LoginError
 from .env import app_dir
 from .sipreg import Registration, RegistrationManager
@@ -244,6 +244,50 @@ def phone_addresses(mac: str, signins: list[dict], fetched_from: str = "") -> tu
         elif not pick:
             public = fetched
     return local, public
+
+
+def own_signins(phones: dict[str, list[str]], signed: dict[str, list[dict]], seen: dict[str, dict]) -> dict[tuple[str, str], list[dict]]:
+    """(phone MAC, extension) -> the sign-ins that are that phone's own, for the Phones list. `phones`: MAC -> its
+    extensions (lower case); `signed`: extension -> its sign-ins; `seen`: MAC -> the phone's last download.
+    An extension on one phone: all its sign-ins. An extension shared by several phones: each sign-in goes to one
+    phone at most: the one whose MAC address is in its User-Agent (Yealink), else one that downloaded its settings
+    from the address the sign-in comes from, with the brand the sign-in names. A phone that never downloaded its
+    settings, and isn't named by a sign-in, gets none of a shared extension's sign-ins."""
+    on: dict[str, list[str]] = {}
+    for m, users in phones.items():
+        for u in users:
+            on.setdefault(u, []).append(m)
+    out: dict[tuple[str, str], list[dict]] = {}
+    for u, macs in on.items():
+        ins = signed.get(u, [])
+        if len(macs) == 1:
+            out[(macs[0], u)] = list(ins)
+            continue
+        pairs = []
+        for i, b in enumerate(ins):
+            ua = str(b.get("device") or "")
+            hexua = re.sub(r"[^0-9a-f]", "", ua.lower())
+            named = [m for m in macs if m in hexua]
+            for m in macs:
+                if named:
+                    score = 10 if m in named else 0
+                else:
+                    last = seen.get(m) or {}
+                    fetched = _ip_of(last.get("ip", ""))
+                    if not fetched or _ip_of(b.get("from", "")) != fetched:
+                        continue
+                    score = 2 + (1 if last.get("brand") and last["brand"].lower() in ua.lower() else 0) \
+                        - (1 if last.get("brand") and ua and last["brand"].lower() not in ua.lower() else 0)
+                if score > 0:
+                    pairs.append((-score, -(seen.get(m) or {}).get("at", 0), i, m))
+        used, took = set(), set()
+        for _s, _at, i, m in sorted(pairs):
+            if i in used or m in took:
+                continue
+            used.add(i)
+            took.add(m)
+            out.setdefault((m, u), []).append(ins[i])
+    return out
 
 
 def box_ip() -> str:
@@ -523,6 +567,14 @@ class Service:
             out[svc.code] = svc.cfg
         return out
 
+    def prov_dirs(self) -> dict[str, Path]:
+        """Every site's folder (code -> where its config.toml is), for the phone configs (phoneconfigs.py)."""
+        root = self._prov_root
+        out = {root.code: root.base}
+        for svc in (root.sites.all_services() if root.sites else []):
+            out[svc.code] = svc.base
+        return out
+
     def _sync_provision_server(self, changed: "Service | None" = None):
         """Remote provisioning's own port, open while any site has it on, so a router can forward just that port.
         `changed`: a site whose settings just changed (it may not be on the list of sites yet, while it starts)."""
@@ -573,10 +625,14 @@ class Service:
             signed[acct["username"].lower()] = acct.get("signins", [])
         seen = {x["key"]: x for x in provision.PROVISIONER.recent(200, self.code)}
         phones = []
-        for m, accts in provision.phones(self.cfg).items():
+        listed = provision.phones(self.cfg)
+        user = lambda a: str(a.get("username", "")).lower()  # noqa: E731
+        mine = own_signins({m: [user(a) for a in accts] for m, accts in listed.items()}, signed,
+                           {m: {**x, "at": time.time() - x.get("ago", 0)} for m, x in seen.items()})
+        for m, accts in listed.items():
             lines = {a.get("username"): n for n, a, _ in provision.lines_for(self.cfg, m)}
             last = seen.get(m, {})
-            local_ip, public_ip = phone_addresses(m, [s for a in accts for s in signed.get(str(a.get("username", "")).lower(), [])],
+            local_ip, public_ip = phone_addresses(m, [s for a in accts for s in mine.get((m, user(a)), [])],
                                                   last.get("ip", ""))
             phones.append({"mac": provision.pretty(m), "key": m, "fetched": last.get("ago"), "ip": last.get("ip", ""),
                            "local_ip": local_ip, "public_ip": public_ip,
@@ -584,15 +640,18 @@ class Service:
                            "label": provision.phone_name(accts),
                            "cordless": any(str(a.get("handset") or "").isdigit() for a in accts),
                            "keep": next((a.get("keep_lines") for a in accts if a.get("keep_lines")), []),
+                           "config": {"uploaded": phoneconfigs.uploaded(self.base, m),
+                                      "from_phone": phoneconfigs.from_phone(self.base, m)},
                            "lines": [{"username": a.get("username"), "name": a.get("name", ""),
                                       "line": lines.get(a.get("username")),
                                       "handset": a.get("handset"),
-                                      "signed_in": bool(signed.get(str(a.get("username", "")).lower()))}
+                                      "signed_in": bool(mine.get((m, user(a))))}
                                      for a in sorted(accts, key=lambda a: lines.get(a.get("username")) or 99)]})
         recent = [{**x, **dict(zip(("local_ip", "public_ip"), phone_addresses(x["key"], [], x.get("ip", ""))))}
                   for x in provision.PROVISIONER.recent(site=self.code)]
         return {**s, "links": links, "running": bool(root.provision_server), "error": root.provision_error,
                 "recent": recent, "ip": box_ip(), "phones": phones,
+                "configs": {b: phoneconfigs.uploaded(self.base, f"all-{b}") for b in phoneconfigs.BRANDS},
                 "shared": not self.primary}   # a site's port and public address are set in the first site
 
     def add_provision_phone(self, req: dict) -> dict:
@@ -616,6 +675,7 @@ class Service:
         cfg = copy.deepcopy(self.cfg)
         if req.get("remove"):
             n = provision.remove_phone(cfg, str(req.get("mac") or ""))
+            phoneconfigs.forget(self.base, provision.mac(str(req.get("mac") or "")))
             self.apply(cfg, save=True)
             log.info("Remote provisioning: took phone %s off (%d extension%s kept)", req.get("mac"), n, "" if n == 1 else "s")
             return {**self.provisioning(), "added": []}
@@ -669,6 +729,58 @@ class Service:
                              "Auto Provision Now (Settings → Auto Provision), or wait for its daily check")
         return {**self.provisioning(), "results": results}
 
+    def phone_config_zip(self, phone_mac: str = "") -> tuple[str, bytes]:
+        """Download config: (file name, zip) of one phone's config, or every phone's (no MAC address)."""
+        want = provision.mac(phone_mac) if phone_mac else ""
+        listed = provision.phones(self.cfg)
+        if want and want not in listed:
+            raise ValueError("That phone isn't on the Phones list any more")
+        chosen = [want] if want else sorted(listed)
+        if not chosen:
+            raise ValueError("No phones yet")
+        cfgs, base = self.prov_sites(), self.base
+        out = []
+        for m in chosen:
+            brand, files = provision.PROVISIONER.bundle_files(cfgs, self.code, m, box_ip(), base)
+            got = {}
+            for b in phoneconfigs.BRANDS:
+                for t in (m, f"all-{b}"):
+                    text = phoneconfigs.uploaded_text(base, t, b)
+                    if text and (not brand or brand.lower() == b):
+                        got[f"{'this-phone' if t == m else 'every-' + b + '-phone'}.{b}.cfg"] = text
+            phone_files = {x["file"]: phoneconfigs.read_from_phone(base, x["file"]) or b""
+                           for x in phoneconfigs.from_phone(base, m)}
+            label = re.sub(r"[^\w\-]+", "-", provision.phone_name(listed[m]) or "").strip("-")
+            out.append({"folder": "-".join(x for x in (m, label) if x), "athanbox": files, "phone": phone_files,
+                        "uploaded": got})
+        stamp = time.strftime("%Y%m%d")
+        name = f"athanbox-phone-{chosen[0]}-{stamp}.zip" if want else f"athanbox-phones-{stamp}.zip"
+        log.info("Remote provisioning: downloaded the config of %s", provision.pretty(want) if want else f"{len(chosen)} phones")
+        return name, phoneconfigs.bundle(out)
+
+    def upload_phone_config(self, target: str, data: bytes, filename: str) -> dict:
+        """Upload a config: for one phone (its MAC address), or every phone of a brand ("all", "all-yealink",
+        "all-polycom"). The phone gets it with its settings, the next time it downloads them."""
+        if target.startswith("all"):
+            saved = phoneconfigs.save_upload(self.base, target, data, filename)
+            who = f"every {saved['brand'].title()} phone"
+        else:
+            m = provision.mac(target)
+            if m not in provision.phones(self.cfg):
+                raise ValueError("Add the phone to the list first, then upload its config")
+            want = provision.PROVISIONER.brand_of(m, self.code).lower()
+            saved = phoneconfigs.save_upload(self.base, m, data, filename, want)
+            who = f"phone {provision.pretty(m)}"
+        log.info("Remote provisioning: uploaded a %s config (%s) for %s", saved["brand"].title(), saved["name"], who)
+        return {**self.provisioning(), "uploaded": saved}
+
+    def remove_phone_config(self, target: str) -> dict:
+        t = target if target.startswith("all-") else provision.mac(target)
+        if phoneconfigs.remove_upload(self.base, t):
+            log.info("Remote provisioning: removed the uploaded config for %s",
+                     f"every {t[4:].title()} phone" if t.startswith("all-") else f"phone {provision.pretty(t)}")
+        return self.provisioning()
+
     # -- All sites › Find a phone: a phone by its MAC address (or name) on any site, and removing it from there
     def find_phones(self, q: str) -> list[dict]:
         text = str(q or "").strip().lower()
@@ -703,6 +815,7 @@ class Service:
         if not n:
             raise ValueError("That phone isn't on that site any more")
         svc.apply(cfg, save=True)
+        phoneconfigs.forget(svc.base, provision.mac(phone_mac))
         m = provision.pretty(provision.mac(phone_mac))
         log.info("All sites: %s phone %s on site %s (%d extension%s %s)", "removed" if delete else "took off provisioning",
                  m, code, n, "" if n == 1 else "s", "removed" if delete else "kept")
@@ -711,7 +824,8 @@ class Service:
     def set_provisioning(self, req: dict) -> dict:
         cfg = copy.deepcopy(self.cfg)
         p = cfg.setdefault("provisioning", {})
-        for k in ("enabled", "keys", "wallpaper"):   # keys: the Quran by phone keys; wallpaper: the phones' wallpaper
+        # keys: the Quran by phone keys; wallpaper: the phones' wallpaper; sync: Yealink phones send back their settings
+        for k in ("enabled", "keys", "wallpaper", "sync"):
             if k in req:
                 p[k] = bool(req[k])
         if ("host" in req or "port" in req) and not self.primary:
@@ -830,6 +944,7 @@ class Service:
             self.regs.stop_all()
             for name in ("config.toml", "config.toml.bak", "config.tmp", "timetable.csv"):
                 (self.base / name).unlink(missing_ok=True)
+            shutil.rmtree(phoneconfigs.folder(self.base), ignore_errors=True)   # the phone configs
             if self.audio_dir.is_dir():
                 for f in self.audio_dir.iterdir():
                     if f.is_file() and f.name != ".gitkeep":
@@ -1622,11 +1737,48 @@ class Handler(BaseHTTPRequestHandler):
         try:
             code, body, ctype = provision.PROVISIONER.handle(svc.prov_sites(), p, self.client_address[0],
                                                              self.headers.get("Host") or "", box_ip(),
-                                                             self.headers.get("User-Agent") or "")
+                                                             self.headers.get("User-Agent") or "", svc.prov_dirs())
         except Exception:
             log.exception("provisioning error")
             code, body, ctype = 500, b"Error", "text/plain"
         return self._send(code, body, ctype)
+
+    def _provision_put(self, p: str):
+        """A phone sending its own settings back to its provisioning link (Download config on the Phones page)."""
+        svc = self.service
+        try:
+            data = self._phone_body(phoneconfigs.MAX_SIZE)
+            code, body, ctype = provision.PROVISIONER.put(svc.prov_sites(), p, self.client_address[0], data, svc.prov_dirs())
+        except Exception:
+            log.exception("provisioning upload error")
+            code, body, ctype = 500, b"Error", "text/plain"
+        self.close_connection = True
+        return self._send(code, body, ctype)
+
+    def _phone_body(self, limit: int) -> bytes | None:
+        """The body of a phone's PUT (with a length, or chunked), or None if it's over the limit."""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            out = b""
+            while True:
+                size = int((self.rfile.readline(100).split(b";")[0].strip() or b"0"), 16)
+                if size == 0:
+                    self.rfile.readline(100)
+                    return out
+                if len(out) + size > limit:
+                    return None
+                out += self.rfile.read(size)
+                self.rfile.readline(10)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > limit:
+            return None
+        return self.rfile.read(n) if n else b""
+
+    def do_PUT(self):
+        if not self._route():
+            return
+        if self.service.box and self.service.primary and self.path.startswith(provision.PREFIX):
+            return self._provision_put(urlparse(self.path).path)
+        return self._send(404, b"Not found", "text/plain")
 
     def _route(self) -> bool:
         """Group: /s/<code>/... is that site's own control panel, the same pages and API as the first site's
@@ -1802,6 +1954,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not svc.box:
                     return self._json({"ok": False, "error": "Remote provisioning is only on AthanBox"}, 404)
                 return self._json(svc.provisioning())
+            if p == "/api/provisioning/config":   # Download config: one phone's (mac=...) or every phone's, as a zip
+                if not svc.box:
+                    return self._json({"ok": False, "error": "Remote provisioning is only on AthanBox"}, 404)
+                name, body = svc.phone_config_zip(parse_qs(url.query).get("mac", [""])[0])
+                return self._send(200, body, "application/zip", extra={"Content-Disposition": f'attachment; filename="{name}"'})
             if p == "/api/security":   # the Security page: fail2ban, whitelist and blacklist
                 if not svc.security:
                     return self._json({"ok": False, "error": "Security settings are only on AthanBox"}, 404)
@@ -1845,6 +2002,12 @@ class Handler(BaseHTTPRequestHandler):
                     f"{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")})
             if not self._authed():
                 return self._need_login()
+            if p == "/api/provisioning/config":   # Upload a config: ?target=<mac>|all&name=<file name>, the file as the body
+                if not svc.box:
+                    raise ValueError("Remote provisioning is only on AthanBox")
+                q = parse_qs(url.query)
+                data = self._body(limit=phoneconfigs.MAX_SIZE + 1)
+                return self._json({"ok": True, **svc.upload_phone_config(q.get("target", [""])[0], data, q.get("name", [""])[0])})
             if p == "/api/upload":
                 q = parse_qs(url.query)
                 name = Path(q.get("name", ["audio.wav"])[0]).name
@@ -1943,6 +2106,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not svc.box:
                     raise ValueError("Remote provisioning is only on AthanBox")
                 return self._json({"ok": True, **svc.assign_provision_phone(req), "config": svc.cfg})
+            if p == "/api/provisioning/config/remove":
+                return self._json({"ok": True, **svc.remove_phone_config(str(req.get("target") or ""))})
             if p == "/api/provisioning/update":
                 return self._json({"ok": True, **svc.provision_now(req)})
             if p.startswith("/api/security/") and not svc.security:
@@ -2064,6 +2229,14 @@ class ProvisionHandler(Handler):
         return self._send(404, b"Not found", "text/plain")
 
     def do_POST(self):
+        return self._send(404, b"Not found", "text/plain")
+
+    def do_PUT(self):
+        if security.FILTER.blocked(self.client_address[0]):
+            return self._send(403, b"Forbidden", "text/plain")
+        p = urlparse(self.path).path
+        if p.startswith(provision.PREFIX):
+            return self._provision_put(p)
         return self._send(404, b"Not found", "text/plain")
 
     do_HEAD = do_GET
