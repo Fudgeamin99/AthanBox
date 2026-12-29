@@ -39,7 +39,8 @@ UA = {"User-Agent": f"azan-sip/{__version__}", "Accept": "application/vnd.github
 
 # Never overwritten or deleted by an update.
 USER_FILES = {"config.toml", "config.toml.bak", "config.tmp", "timetable.csv", ".installed.json", ".sessions.json",
-              ".sip_bindings.json", "kids.json", "kids.tmp", "provisioning-seen.json"}
+              ".sip_bindings.json", "kids.json", "kids.tmp", "provisioning-seen.json",
+              "moon-sighting.json", "moon-sighting.tmp"}
 USER_DIRS = {"audio", "auth", "backups", "security", "phone-configs", "sites", ".git", "__pycache__"}
 KEEP_BACKUPS = 3
 

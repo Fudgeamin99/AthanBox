@@ -37,6 +37,8 @@ curl -fsS "$url/api/gold" | grep -q '"karat"' || { echo "FAIL: /api/gold (the Go
 echo "ok: the Gold view answers"
 curl -fsS "$url/api/calendar" | grep -q '"upcoming"' || { echo "FAIL: /api/calendar (the Calendar view) didn't answer"; exit 1; }
 echo "ok: the Calendar view answers"
+curl -fsS "$url/api/calendar" | grep -q '"source": "saudi"' || { echo "FAIL: a new box should follow Saudi Arabia's moonsighting"; exit 1; }
+echo "ok: the Islamic calendar follows Saudi Arabia"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' "$url/api/update")
 [ "$code" = 401 ] || { echo "FAIL: settings answered $code without the password (expected 401)"; exit 1; }
