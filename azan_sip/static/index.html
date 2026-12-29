@@ -82,6 +82,9 @@ nav.side .spacer{flex:1;min-height:12px}
 .provtable tbody tr:hover td{background:var(--panel-2)}
 .provtable tr.hl td{background:var(--warn-bg)}
 .provtable td{vertical-align:middle}
+.provtable th,.provtable td{padding:8px 6px}
+.provtable td{font-size:13.5px}
+.provtable td.mono{font-size:12.5px}
 .extchip{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--panel-2);font-size:12.5px;margin:2px 4px 2px 0;white-space:nowrap}
 .provsplit{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}
 .provsplit aside{display:flex;flex-direction:column;gap:4px}
@@ -1086,7 +1089,7 @@ function provRows(){
   const P=PROV||{}, rows=(P.phones||[]).map(ph=>{ const on=ph.lines.some(l=>l.signed_in);
     return {...ph, state:on?"on":ph.fetched==null?"never":"off"}; });
   const have=new Set(rows.map(r=>r.key));
-  for(const x of (P.recent||[])) if(!x.lines.length && !have.has(x.key)){ have.add(x.key); rows.push({mac:x.mac, key:x.key, name:"", model:x.model||"", ip:x.ip, fetched:x.ago, lines:[], state:"new"}); }
+  for(const x of (P.recent||[])) if(!x.lines.length && !have.has(x.key)){ have.add(x.key); rows.push({mac:x.mac, key:x.key, name:"", model:x.model||"", ip:x.ip, local_ip:x.local_ip||"", public_ip:x.public_ip||"", fetched:x.ago, lines:[], state:"new"}); }
   return rows;
 }
 function provMatch(r){
@@ -1094,13 +1097,17 @@ function provMatch(r){
   if(PV.filter==="on"&&r.state!=="on" || PV.filter==="new"&&r.state!=="new" || PV.filter==="never"&&r.state!=="never") return false;
   if(!q) return true;
   return (flat && r.key.includes(flat)) || (r.name||"").toLowerCase().includes(q) || (r.model||"").toLowerCase().includes(q)
-    || (r.label||"").toLowerCase().includes(q) || r.lines.some(l=>String(l.username).toLowerCase().includes(q) || (l.name||"").toLowerCase().includes(q));
+    || (r.label||"").toLowerCase().includes(q) || (r.local_ip||"").includes(q) || (r.public_ip||"").includes(q) || r.lines.some(l=>String(l.username).toLowerCase().includes(q) || (l.name||"").toLowerCase().includes(q));
 }
-function provStatus(r){
-  if(r.state==="new") return `<span class="pill warn">Asked ${provAgo(r.fetched)} · ${esc(r.ip)}</span>`;
+function provStatus(r, short){   // short: the list, with the time under the pill so the IP columns fit
+  if(r.state==="new") return short?`<span class="pill warn">Asked</span><div class="muted" style="font-size:12px;margin-top:3px">${provAgo(r.fetched)}</div>`:`<span class="pill warn">Asked ${provAgo(r.fetched)}</span>`;
   if(r.state==="never") return `<span class="pill">Never fetched</span>`;
-  return `<span class="pill ${r.state==="on"?"ok":""}"><span class="dot"></span>${r.state==="on"?"Signed in":"Not signed in"} · ${provAgo(r.fetched)}</span>`;
+  const pill=`<span class="pill ${r.state==="on"?"ok":""}"><span class="dot"></span>${r.state==="on"?"Signed in":"Not signed in"}${short?"":` · ${provAgo(r.fetched)}`}</span>`;
+  return short?`${pill}<div class="muted" style="font-size:12px;margin-top:3px">${provAgo(r.fetched)}</div>`:pill;
 }
+// The phone's own address on its network, and the address it reaches AthanBox from when it's on another network
+const provLocalIP = r=>r.local_ip?`<span class="mono" style="font-size:13px">${esc(r.local_ip)}</span>`:'<span class="muted">Not yet</span>';
+const provPublicIP = r=>r.public_ip?`<span class="mono" style="font-size:13px">${esc(r.public_ip)}</span>`:(r.local_ip?'<span class="muted" title="This phone is on AthanBox\'s own network">Same network</span>':'<span class="muted">Not yet</span>');
 const provModel = r=>{ const b=r.brand||(r.cordless?"Yealink":""); return r.model?`${esc(b)} ${esc(r.model)}`.trim():r.cordless?"Yealink cordless base":esc(b); };
 const provExts = r=>r.lines.length?r.lines.map(l=>`<span class="extchip">${r.cordless&&l.handset?"H"+esc(l.handset):"L"+esc(l.line)} · ${esc(l.username)}${l.name?" "+esc(l.name):""}</span>`).join(""):`<span style="color:var(--warn);font-size:13px">No number yet</span>`;
 function pageProvisioning(){
@@ -1157,7 +1164,7 @@ function provList(){
   const chips=[["all","All"],["on","Signed in"],["new","Needs numbers"],["never","Never fetched"]].map(([k,t])=>`<button class="chip ${PV.filter===k?"on":""}" aria-pressed="${PV.filter===k}" onclick="PV.filter='${k}';provList()">${t} ${n(k)}</button>`).join("");
   const anyOn=all.some(r=>r.state==="on");
   const search=`<div class="provsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input type="search" id="prov-q" placeholder="Search MAC, name or extension" aria-label="Search phones" value="${esc(PV.q)}" oninput="PV.q=this.value;provListOnly()"></div>`;
+    <input type="search" id="prov-q" placeholder="Search MAC, name, extension or IP" aria-label="Search phones" value="${esc(PV.q)}" oninput="PV.q=this.value;provListOnly()"></div>`;
   const head=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Phones <span class="muted" style="font-weight:500">· ${all.length}</span></h2>
     <div class="row" style="gap:8px">${anyOn&&all.length>1?`<button class="btn small" onclick="provUpdate('')">Update all phones</button><button class="btn small" title="Restart every signed-in phone as it updates, so settings that need a restart (such as a Polycom's wallpaper) show straight away" onclick="provUpdate('',true)">Reboot and update all</button>`:""}<button class="btn small primary" onclick="provOpenNew('')">+ Add MAC address</button></div></div>`;
   if(sel){
@@ -1170,8 +1177,8 @@ function provListOnly(){ const el=$("#provitems"); if(!el) return; const rows=pr
 function provTableHTML(rows, total){
   if(!total) return `<div class="empty">No phones yet. Press <b>+ Add MAC address</b>, or give a phone the link: it shows up here when it asks.</div>`;
   if(!rows.length) return `<div class="empty">No phone matches.</div>`;
-  return `<div style="overflow-x:auto"><table class="provtable"><thead><tr><th>MAC address</th><th>Name</th><th>Model</th><th>Numbers on this phone</th><th>Status</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>`<tr class="${r.state==="new"?"hl":""}" onclick="provOpen('${esc(r.key)}')"><td class="mono">${esc(r.mac)}</td><td>${r.label?esc(r.label):'<span class="muted">Not named</span>'}</td><td>${provModel(r)}</td><td>${provExts(r)}</td><td>${provStatus(r)}</td>
+  return `<div style="overflow-x:auto"><table class="provtable"><thead><tr><th>MAC address</th><th>Name</th><th>Model</th><th>Numbers on this phone</th><th>Local IP</th><th>Public IP</th><th>Status</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="${r.state==="new"?"hl":""}" onclick="provOpen('${esc(r.key)}')"><td class="mono">${esc(r.mac)}</td><td style="overflow-wrap:anywhere;min-width:80px">${r.label?esc(r.label):'<span class="muted">Not named</span>'}</td><td>${provModel(r)}</td><td>${provExts(r)}</td><td style="white-space:nowrap">${provLocalIP(r)}</td><td style="white-space:nowrap">${provPublicIP(r)}</td><td style="white-space:nowrap">${provStatus(r,true)}</td>
       <td style="text-align:right">${r.state==="new"?`<button class="btn small primary" onclick="event.stopPropagation();provOpenNew('${esc(r.mac)}')">Assign numbers</button>`:`${r.state==="on"?`<button class="btn small" title="Play the test chime on this phone only" onclick="event.stopPropagation();provTest('${esc(r.key)}')">${ICON.play} Test</button> `:""}<button class="btn small" onclick="event.stopPropagation();provOpen('${esc(r.key)}')">Open ›</button>`}</td></tr>`).join("")}
     </tbody></table></div><div class="hint" style="margin-top:10px">A phone that fetches the link but isn't added yet shows up here by itself, highlighted. Press a row to choose its numbers.</div>`;
 }
@@ -1223,7 +1230,7 @@ function provDetailHTML(r){
   const on=r.lines.some(l=>l.signed_in);
   return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="linkbtn" onclick="provBack()">‹ All phones</button>${provStatus(r)}</div>
     <h2 style="font-size:20px;margin:6px 0 2px">${esc(r.label||r.mac)}</h2>
-    <div class="muted" style="font-size:13px;margin-bottom:14px">${[provModel(r), r.ip&&esc(r.ip), r.fetched!=null?`fetched its settings ${provAgo(r.fetched)}`:"hasn't fetched its settings yet"].filter(Boolean).join(" · ")}</div>
+    <div class="muted" style="font-size:13px;margin-bottom:14px">${[provModel(r), r.local_ip&&`Local IP ${esc(r.local_ip)}`, r.public_ip&&`Public IP ${esc(r.public_ip)}`, !r.local_ip&&!r.public_ip&&r.ip&&esc(r.ip), r.fetched!=null?`fetched its settings ${provAgo(r.fetched)}`:"hasn't fetched its settings yet"].filter(Boolean).join(" · ")}</div>
     <div id="provdraft">${provDraftHTML()}</div>
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-top:16px">
       <button class="btn danger" onclick="provRemove()">Remove phone</button>

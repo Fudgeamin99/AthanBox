@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.18.2 - Local IP and public IP on the Phones list
+
+- **Local IP and Public IP:** the phone list on Phones › Remote provisioning has two new columns. **Local IP** is the phone's own address on its network, such as 192.168.0.23. **Public IP** is the address it reaches AthanBox from when it's on another network (a home or a remote office), which is that network's router, such as 45.146.61.162. A phone on AthanBox's own network shows **Same network**, as it has no public IP of its own here. A phone that hasn't fetched its settings or signed in yet shows **Not yet**.
+- **Where they come from:** a signed-in phone's sign-in: the phone gives its own address when it signs in, and the sign-in arrives from its router's. Before it signs in, the address it downloaded its settings from. For an extension shared by several phones, each phone shows its own addresses.
+- Both show in the phone's own panel too, and the search box finds a phone by either IP. To make room, the time next to **Signed in** moves just under it.
+- **Debian:** update as usual in Settings → Password and updates. Nothing else changes.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` doesn't change.
+
 ## 0.18.1 - Reboot and update, and one extension on several phones
 
 - **One extension on several phones:** on Phones › Remote provisioning, an extension that's already on one phone can now go on another phone too. Before, it was taken off the first phone ("moves here"). Now it stays on both, can be on a different line on each, and both phones sign in with it and play the azan. The list says "also on …, shared". The extension allows as many sign-ins as it has phones, and saving refuses fewer. Taking one phone off, or removing it, leaves the extension on the others. **Update now** and **Reboot and update** on one phone reach only that phone, but **Test** on one phone rings every phone that shares its extension.

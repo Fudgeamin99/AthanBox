@@ -515,7 +515,7 @@ class SipServer(threading.Thread):
             if a.site != site:
                 continue
             bs = act.get(u, [])
-            signins = [{"from": f"{b.addr[0]}:{b.addr[1]}", "device": b.user_agent,
+            signins = [{"from": f"{b.addr[0]}:{b.addr[1]}", "device": b.user_agent, "contact": b.contact,
                         "expires_in": int(b.expires_at - now)} for b in bs]
             accounts.append({"username": a.username[cut:], "login": a.username, "name": a.name, "kind": a.kind, "registered": bool(bs),
                              "max": a.max_signins, "signins": signins,
