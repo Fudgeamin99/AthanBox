@@ -6,6 +6,16 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.5 - Kids mode with Makkah live or the Calendar, and Gold, Crypto and the Calendar on an iPad
+
+- **Fixed: kids mode with Makkah live or the Calendar open.** The stars chart stayed on screen next to them, which squeezed the "Next is" card into a thin column with one word per line ("minutes / to / go!"); on a TV the words didn't show at all. Now Makkah live or the Calendar sits next to the "Next is" card, with its picture above the words, and the stars chart comes back when they're closed. The Calendar takes kids mode's colours, so it's no longer faded on the light background.
+- **iPad: a compact bar along the bottom.** On a screen squarer than a TV (an iPad on its side) the status line and the buttons share one row, with smaller buttons, and a long status line ends in "…". Gold, Crypto and the Calendar get the room back.
+- **Fixed: Gold's prices shrank to almost nothing on an iPad.** The prices were measured before the screen had settled (and Safari 12 measures the tiles' spare room as overflow), so they stayed tiny with empty room around them. They're measured from their parts, and again once the screen has settled. The Calendar is measured again too, so its Hijri dates aren't cut off.
+- **Fixed on iOS 12:** the Calendar's ‹ › buttons had their arrow in a corner (Safari 12 can't lay a button out as a grid), and the button that's switched on ("Hide calendar", "Hide gold") had pale writing on its gold background. Both look as on a computer now.
+- A TV or monitor (16:9) and a computer look as before.
+- **Debian:** update as usual in Settings → Password and updates. Only the screen's page (`azan_sip/static/display.html`) changes; `packaging/box`, `install.sh`, `security.sh` and fail2ban don't.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The page is in the image; `compose.yaml` and the Dockerfile don't change.
+
 ## 0.22.4 - Kids mode on an iPad or phone, the azan without Makkah live's sound, and the TV app's buttons
 
 - **Fixed: kids mode on an iPad or a phone.** On a smaller screen the prayer cards were cut short ("F…", "D…"), the countdown ran into the bar under it and the stars chart spilled over. The buttons along the bottom took the room even while they were hidden, which pushed the status line into a thin column and squeezed everything above it. Now the buttons go onto two rows when they don't fit on one, and on a screen squarer than a TV (an iPad, a 16:10 laptop) each kids card stands its picture, name and time one above the other, with the star in the corner, so nothing is cut off. On a phone the clock is smaller, the star sits in the card's corner, and the last card takes the whole row. A TV or monitor (16:9) looks as before.

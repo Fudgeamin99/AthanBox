@@ -121,3 +121,20 @@ class KidsSmallScreens(unittest.TestCase):
         js = scripts(self.html)
         self.assertIn("function holdSound()", js)
         self.assertIn("holdSound();", js)
+
+
+class Ipad0225(unittest.TestCase):
+    """Box 0.22.5: kids mode with Makkah live or the Calendar, Gold and the bottom bar on an iPad."""
+    def setUp(self):
+        self.html = (STATIC / "display.html").read_text(encoding="utf-8")
+
+    def test_stars_chart_hides_with_makkah_live(self):
+        css = styles(self.html)
+        self.assertNotIn(".kids:not(.live)", css)   # .live is on body, .kids on html
+        self.assertIn(".kids body:not(.live) .kstars.on", css)
+
+    def test_no_grid_buttons(self):   # Safari 12 can't make a button a grid
+        self.assertNotIn("place-items:center;width:calc(var(--hs)", styles(self.html))
+
+    def test_gold_tiles_measured_from_their_parts(self):
+        self.assertIn("function tileHeight(", scripts(self.html))
