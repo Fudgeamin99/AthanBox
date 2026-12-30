@@ -90,7 +90,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 @keyframes pulse{50%{opacity:.25}}
 .fbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1.4vh;transition:opacity .3s}
 .status{min-width:14em}   /* on a narrow screen the buttons go onto two rows, rather than the status into a thin column */
-.fbtn{all:unset;cursor:pointer;display:flex;align-items:center;gap:1.2vh;padding:1.3vh 2.4vh;border-radius:1.4vh;border:1px solid rgb(var(--t-tint) / .18);background:rgb(var(--t-tint) / .05);font-weight:600;white-space:nowrap}
+.fbtn{all:unset;-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;gap:1.2vh;padding:1.3vh 2.4vh;border-radius:1.4vh;border:1px solid rgb(var(--t-tint) / .18);background:rgb(var(--t-tint) / .05);font-weight:600;white-space:nowrap}
 .fbtn:hover,.fbtn:focus-visible{background:rgb(var(--t-tint) / .12)}
 .fbtn.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on)}
 .fbtn svg{width:2.4vh;height:2.4vh}
@@ -206,9 +206,10 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .hmt b{display:block;font-size:calc(var(--hs)*1.05);line-height:1.15;white-space:nowrap}
 .hmt span{display:block;font-size:calc(var(--hs)*.6);color:var(--t-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmt .ar{color:var(--t-soft)}
-.hnav{all:unset;cursor:pointer;display:grid;place-items:center;width:calc(var(--hs)*1.5);height:calc(var(--hs)*1.5);border-radius:50%;border:1px solid rgb(var(--t-tint) / .25);font-size:calc(var(--hs)*.8);line-height:1;flex:none}
+.hnav{all:unset;-webkit-text-fill-color:currentColor;cursor:pointer;display:block;box-sizing:border-box;text-align:center;width:calc(var(--hs)*1.5);height:calc(var(--hs)*1.5);border-radius:50%;border:1px solid rgb(var(--t-tint) / .25);font-size:calc(var(--hs)*.8);line-height:calc(var(--hs)*1.5 - 2px);flex:none}
+/* (a block with its line height, not a grid: Safari 12 can't make a button a grid, so the arrow sat in a corner) */
 .hnav:hover,.hnav:focus-visible{background:rgb(var(--t-tint) / .15)}
-.hnav[hidden]{visibility:hidden;display:grid}
+.hnav[hidden]{visibility:hidden;display:block}
 .hgrid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:.5vh .4vw;min-height:0}
 .hwd{text-align:center;font-size:calc(var(--hs)*.5);font-weight:700;letter-spacing:.15vh;text-transform:uppercase;color:var(--t-muted);padding-bottom:.3vh}
 .hwd.fri{color:var(--t-accent)}
@@ -340,7 +341,7 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .kbar i{display:block;height:100%;border-radius:99px;min-width:6vh;transition:width 1s linear}
 .kends{display:flex;justify-content:space-between;gap:2vw;font-size:calc(2.6vh*var(--s)*var(--f,1));color:var(--k-soft);margin-top:1.4vh}
 .kstars{display:none}
-.kids:not(.live) .kstars.on{display:flex;flex-direction:column;gap:1.4vh;width:29vw;flex:none;box-sizing:border-box;padding:3vh 2vw;border-radius:4vh;background:var(--k-card);box-shadow:0 1vh 0 var(--k-line)}
+.kids body:not(.live) .kstars.on{display:flex;flex-direction:column;gap:1.4vh;width:29vw;flex:none;box-sizing:border-box;padding:3vh 2vw;border-radius:4vh;background:var(--k-card);box-shadow:0 1vh 0 var(--k-line)}
 .kstars h2{margin:0;font-size:calc(3.4vh*var(--s));font-weight:800}
 .kgrid{display:grid;grid-template-columns:minmax(0,2.3fr) repeat(7,minmax(0,1fr));gap:.6vh .3vw;align-items:center;font-size:calc(2.1vh*var(--s));font-weight:700}
 .kgrid .h{text-align:center;color:var(--k-soft)}
@@ -368,6 +369,23 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .kt>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kdone{flex:none;width:4.2vh;height:4.2vh}
 .kids .sound{display:none}
+/* Kids mode with Makkah live or the Calendar open (.live is on body, .kids on html): the video or calendar,
+   and next to it the "Next is" card, standing its picture over the words so they fit the narrower column.
+   The Calendar takes kids mode's colours instead of the theme's (made for a dark green screen). */
+.kids .stage{--t-ink:var(--k-ink);--t-soft:var(--k-soft);--t-muted:var(--k-soft);--t-accent:var(--k-accent);--t-on:#fff;--t-tint:20 48 77}
+.kids.kp-space .stage{--t-on:var(--k-on);--t-tint:255 255 255}
+.kids .live .side{background:none;border:0;padding:0;overflow:visible}
+.kids .live .hero{padding:3vh 1.6vw;gap:2.4vh;justify-content:center;border-radius:3.2vh}
+.kids .live .khero{flex-direction:column;align-items:flex-start;gap:1.6vh}
+.kids .live .kbadge{width:calc(11vh*var(--f,1));height:calc(11vh*var(--f,1))}
+.kids .live .klbl{font-size:calc(2.6vh*var(--s)*var(--f,1))}
+.kids .live .kbig{font-size:calc(5.6vh*var(--s)*var(--f,1));overflow-wrap:break-word}
+.kids .live .kbar{height:4.4vh}.kids .live .kbar i{min-width:4.4vh}
+.kids .live .kends{flex-direction:column;gap:.4vh;font-size:calc(2.2vh*var(--s)*var(--f,1))}
+.kids .live .kdua{font-size:calc(2vh*var(--s))}.kids .live .kdua .dar{font-size:calc(2.8vh*var(--s))}
+.kids .fbtn{background:var(--k-card);border-color:var(--k-line);color:var(--k-ink)}   /* the buttons, clear on kids colours: the way back to the prayer times */
+.kids .fbtn.on{background:var(--k-accent);border-color:var(--k-accent);color:#fff}
+.kids .hcal .player{background:var(--k-card);border:0;box-shadow:0 1vh 0 var(--k-line);border-radius:3.2vh}
 .kover{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:5vh 5vw;background:var(--k-bg);color:var(--k-ink)}
 .kpanel{position:relative;width:100%;height:100%;box-sizing:border-box;background:var(--k-card);border-radius:5vh;box-shadow:0 1vh 0 var(--k-line);padding:6vh 5vw;display:flex;align-items:center;justify-content:center;gap:4vw;overflow:hidden}
 .kpanel.col{flex-direction:column;text-align:center;gap:3vh}
@@ -421,13 +439,25 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .kids .kt{align-items:center;width:100%;flex:none}
   .kids .card .kdone{position:absolute;top:1vh;right:1vh;width:3.6vh;height:3.6vh}
   .kids .card .n{font-size:calc(3vh*var(--s)*var(--f,1))}
-  .kids:not(.live) .kstars.on{width:31vw;padding:3vh 1.6vw}
+  .kids body:not(.live) .kstars.on{width:31vw;padding:3vh 1.6vw}
   .kgrid{grid-template-columns:auto repeat(7,minmax(0,1fr));gap:.6vh .2vw;font-size:calc(1.9vh*var(--s))}
   .kgrid svg{width:min(3.2vh,2.6vw);height:min(3.2vh,2.6vw)}
   .kids .hero{padding:3.4vh 3vw;gap:2.6vh}
   .khero{gap:2.4vw}
   .kbadge{width:calc(min(19vh,12vw)*var(--f,1));height:calc(min(19vh,12vw)*var(--f,1))}
   .kbig{font-size:calc(min(9.6vh,6vw)*var(--s)*var(--f,1))}
+  .kids .live .card{padding:1.2vh .6vw;gap:.5vh}.kids .live .kic{width:5vh;height:5vh;border-radius:1.6vh}
+  .kids .live .card .n{font-size:calc(2.6vh*var(--s)*var(--f,1))}.kids .live .card .ar{font-size:calc(2vh*var(--s)*var(--f,1))}
+}
+/* A screen squarer than a TV (an iPad on its side): the status line and the buttons share one compact row,
+   so Gold, Crypto and the Calendar keep their room. A long status line ends in "…" instead of wrapping. */
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:16/10){
+  footer{margin-top:2vh}
+  .status{display:block;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status .dot{display:inline-block;vertical-align:middle;margin:-.3vh 1vh 0 0}
+  .fbtns{flex:none;flex-wrap:nowrap;gap:1vh}
+  .fbtn{padding:1vh 1.6vh;gap:.8vh;font-size:1.9vh;border-radius:1.2vh}
+  .fbtn svg{width:2vh;height:2vh}
 }
 /* phone-sized screens: stack everything */
 @media (max-aspect-ratio:1/1){
@@ -491,11 +521,14 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .tvtap{font-size:16px;padding:10px 18px}
   .kids .hero{padding:24px 20px;gap:20px;border-radius:24px}.khero{gap:16px}.kbadge{width:84px;height:84px}
   .klbl{font-size:16px}.kbig{font-size:calc(40px*var(--s)*var(--f,1))}.kbar{height:28px}.kbar i{min-width:28px}.kends{font-size:14px}
-  .kids:not(.live) .kstars.on{width:auto;padding:18px;border-radius:24px}.kstars h2{font-size:20px}.kgrid{font-size:13px}.kgrid svg{width:20px;height:20px}.kcount{font-size:16px}
+  .kids body:not(.live) .kstars.on{width:auto;padding:18px;border-radius:24px}.kstars h2{font-size:20px}.kgrid{font-size:13px}.kgrid svg{width:20px;height:20px}.kcount{font-size:16px}
   .kids .stage{flex-direction:column;gap:16px}
   .kids .card{padding:10px;gap:10px;border-radius:18px}.kids .card .n{font-size:18px}.kids .card .ar,.kids .card.next .ar{font-size:13px}.kic{width:40px;height:40px;border-radius:12px}
   .kids .card{position:relative}.kids .card .kdone{position:absolute;top:8px;right:8px;width:22px;height:22px}.kids .cards .card:last-child:nth-child(odd){grid-column:1 / -1}
   .kids #clock{font-size:calc(30px*var(--sp));padding:6px 16px}
+  .kids .live .hero{padding:20px}.kids .live .khero{flex-direction:row;align-items:center;gap:14px}.kids .live .kbadge{width:64px;height:64px}
+  .kids .live .card .n{font-size:18px}.kids .live .card .ar{font-size:13px}.kids .live .card{padding:10px}
+  .kids .live .klbl{font-size:15px}.kids .live .kbig{font-size:calc(30px*var(--s)*var(--f,1))}.kids .live .kbar{height:22px}.kids .live .kends{font-size:13px}
   .khint{font-size:13px}.klast{font-size:14px;margin-top:0}.kcount{padding:10px}.kgrid .p i{width:9px;height:9px}
   .kpanel{flex-direction:column;text-align:center;padding:24px;border-radius:24px}.kpanel .kart{width:120px;height:140px}.kh{font-size:40px}.kp{font-size:17px}
   .kpill{align-self:center;font-size:15px}.ksteps{justify-content:center}.ksteps span{font-size:14px}.kbtn{font-size:22px}.kbtn2{font-size:15px}
@@ -1553,6 +1586,17 @@ function renderGold(){
     + `<div class="cref">Spot price of gold · from CoinGecko (PAX Gold), every 2 minutes<br>The gold's own value: a jeweller adds making charges${d.stale ? ` · <span class="down">couldn't refresh since</span>` : ""}</div></div>`;
   el.innerHTML = top + hero + `<div class="glabel">Price by karat · per gram</div><div class="gkarats">${tiles}</div>` + foot;
   fitGold(el);
+  // and again once the screen has settled (the fonts, the buttons, an old iPad's spacing): measured too early,
+  // the prices stayed shrunk though there was room
+  clearTimeout(GD.refit); GD.refit = setTimeout(() => { if(GD.on) fitGold(el); }, 600);
+}
+// How high a karat tile's contents are, added up from its parts. (Not scrollHeight: Safari 12 counts the room
+// that pushes the price to the bottom of the tile as overflow, so the prices shrank to almost nothing on an iPad.)
+function tileHeight(t){
+  const cs = getComputedStyle(t), gap = parseFloat(cs.rowGap) || 0;
+  let h = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0), n = 0;
+  for(const c of t.children){ if(c.offsetHeight){ h += c.offsetHeight; n++; } }
+  return h + gap * Math.max(0, n - 1) + (parseFloat(cs.borderTopWidth) || 0) * 2;
 }
 // Shrink the text until the karat tiles fit (short screens, big text sizes)
 function fitGold(el){
@@ -1561,7 +1605,7 @@ function fitGold(el){
   for(let i = 0; i < 4; i++){
     const g = el.querySelector(".gkarats"); if(!g) return;
     let need = 1;
-    for(const t of g.children) if(t.scrollHeight > t.clientHeight + 1) need = Math.min(need, t.clientHeight / t.scrollHeight);
+    for(const t of g.children){ const h = tileHeight(t); if(h > t.clientHeight + 1) need = Math.min(need, t.clientHeight / h); }
     if(need >= 1) break;
     fit *= Math.max(.4, need * .97);
     el.style.setProperty("--fit", fit.toFixed(3));
@@ -1642,6 +1686,7 @@ function renderCal(){
     + `<div class="cref">Hijri dates from the Islamic calendar${adj}<br>They can differ by a day with the moonsighting</div></div>`;
   el.innerHTML = top + `<div class="hbody">${month}<div class="hlist"><div class="glabel">Coming up · special days</div><div class="hrows">${rows}</div></div></div>` + foot;
   fitCal(el);
+  clearTimeout(HC.refit); HC.refit = setTimeout(() => { if(HC.on) fitCal(el); }, 600);   // again once the screen has settled
 }
 // Shrink the month until it fits, then leave out the holidays that don't fit below the last one shown
 function fitCal(el){
@@ -1650,8 +1695,10 @@ function fitCal(el){
   let fit = 1;
   for(let i = 0; i < 4; i++){
     const g = el.querySelector(".hgrid"); if(!g) return;
-    if(g.scrollHeight <= g.clientHeight + 1) break;
-    fit *= Math.max(.5, g.clientHeight / g.scrollHeight * .97);
+    const c = g.querySelector(".hd:not(:empty)");   // the days' own boxes too: their Hijri dates were cut off
+    const r = Math.min(g.clientHeight / Math.max(1, g.scrollHeight), c && c.scrollHeight > c.clientHeight + 1 ? c.clientHeight / c.scrollHeight : 1);
+    if(r >= 1 || g.scrollHeight <= g.clientHeight + 1 && !(c && c.scrollHeight > c.clientHeight + 1)) break;
+    fit *= Math.max(.5, r * .97);
     el.style.setProperty("--fit", fit.toFixed(3));
   }
   const box = el.querySelector(".hrows"); if(!box) return;
