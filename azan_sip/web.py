@@ -46,6 +46,14 @@ log = logging.getLogger("azan-sip")
 DEFAULT_PORT = 8765
 # The version shown in the panel: AthanBox's own (BOX_CHANGELOG.md), or the desktop app's without it.
 VERSION = updater.box_version() or __version__
+
+
+def page(name: str) -> bytes:
+    """A page from static/, with its own scripts and styles marked with this version (static/box.js?v=0.22.3).
+    Browsers keep static files for a day, so without it a screen could go on using a script from before an
+    update next to the new page (an iPad on iOS 12 then stayed on the starting screen)."""
+    body = (STATIC / name).read_bytes()
+    return re.sub(rb'((?:src|href)="static/[^"?]+)"', lambda m: m.group(1) + b"?v=" + VERSION.encode() + b'"', body)
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma", ".mp4"}
 STATIC = Path(__file__).with_name("static")
 STATIC_TYPES = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -65,7 +73,7 @@ TV_PREFIXES = ("/tv/sound/", "/icons/")
 # Added to the display when it is opened as the TV app (/tv): what an iPad needs to add it to the
 # Home Screen as a full-screen app with its own icon. Addresses are relative, so a site's own TV page
 # (/s/wcp/tv) installs as that site's app.
-TV_HEAD = b"""<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+TV_HEAD = b"""<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="tv.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1909,11 +1917,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.prefix and svc.sites and svc.sites.mode == "group":
                     # Group: signing in opens the Sites page; the first site's own panel is at /s/main/
                     return self._send(302, b"", "text/plain", {"Location": "/sites" + (f"?{url.query}" if url.query else "")})
-                return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                return self._send(200, page("index.html"), "text/html; charset=utf-8")
             if p in PAGES:
                 if p == "/setup" and not (svc.box and (not svc.configured() or "again" in parse_qs(url.query, keep_blank_values=True))):
                     return self._send(302, b"", "text/plain", {"Location": self.prefix + ("/display" if self._client_local() else "/")})
-                return self._send(200, (STATIC / PAGES[p]).read_bytes(), "text/html; charset=utf-8",
+                return self._send(200, page(PAGES[p]), "text/html; charset=utf-8",
                                   frame="SAMEORIGIN" if p == "/display" else "DENY")
             if p.startswith("/static/"):
                 f = STATIC / Path(unquote(p[8:])).name
@@ -1922,7 +1930,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, b"Not found", "text/plain")
             if p == "/tv":   # the TV app: the prayer-times screen, which also plays the azan
                 body = re.sub(rb'<meta name="viewport"[^>]*>\s*<!--tv-->', lambda m: TV_HEAD,
-                              (STATIC / "display.html").read_bytes(), count=1)
+                              page("display.html"), count=1)
                 body = body.replace(b"<title>AthanBox \xc2\xb7 Prayer times</title>", b"<title>Azan SIP TV</title>", 1)
                 return self._send(200, body, "text/html; charset=utf-8")
             if p == "/apk":   # the Android app (Azan SIP TV)

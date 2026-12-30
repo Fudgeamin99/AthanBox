@@ -6,6 +6,14 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.3 - No zooming on a TV screen, and new files straight after an update
+
+- **No zooming in on the TV app:** pinching or double-tapping the TV app (`/tv`, as on an iPad on the wall) no longer zooms the page in, so a visitor can't leave it zoomed. The prayer-times screen at `/display` still zooms as before. iOS's own Zoom (three fingers, in Settings → Accessibility) is separate: switch it off there.
+
+- **Fixed: an iPad that had opened the screen before 0.22.2 could stay on the starting screen.** Browsers keep AthanBox's script and style files for a day, so after updating, the iPad went on using yesterday's script (the one iOS 12 can't read) next to the new page. Each page now asks for the files of the version that is running (`static/box.js?v=0.22.3`), so every screen, phone and computer gets the new files as soon as AthanBox is updated.
+- **Debian:** update as usual in Settings → Password and updates. Only `azan_sip/web.py` and the screen's page change; the firewall (`security.sh`, fail2ban) doesn't.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. `compose.yaml` and the Dockerfile don't change.
+
 ## 0.22.2 - The prayer-times screen on an old iPad (iOS 12)
 
 - **Fixed: an iPad on iOS 12 stayed on the starting screen.** An iPad Air (1st generation), iPad mini 2 or 3 can't update past iOS 12, and its Safari couldn't read three small pieces of the screen's script, so nothing after them ran: no prayer times, no azan. They're written the older way now, and the prayer times, the azan, Makkah live, Ramadan, the Calendar, Gold and Crypto work on iOS 12 again, as the TV app (`/tv`, added to the Home Screen) or at `/display`.

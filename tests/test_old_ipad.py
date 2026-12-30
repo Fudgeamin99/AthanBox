@@ -85,5 +85,17 @@ class OldIpad(unittest.TestCase):
         self.assertIn("webkitfullscreenchange", self.js["display.html"])
 
 
+class FreshFiles(unittest.TestCase):
+    def test_pages_ask_for_this_versions_files(self):
+        # browsers keep static files for a day: after an update a page must not use yesterday's box.js
+        from azan_sip import web
+        for name in ("display.html", "index.html", "setup.html", "sites.html"):
+            body = web.page(name).decode("utf-8")
+            refs = re.findall(r'(?:src|href)="(static/[^"]+)"', body)
+            for ref in refs:
+                self.assertTrue(ref.endswith("?v=" + web.VERSION), f"{name}: {ref} has no version")
+        self.assertIn("static/box.js?v=", web.page("display.html").decode("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
