@@ -73,7 +73,7 @@ TV_PREFIXES = ("/tv/sound/", "/icons/")
 # Added to the display when it is opened as the TV app (/tv): what an iPad needs to add it to the
 # Home Screen as a full-screen app with its own icon. Addresses are relative, so a site's own TV page
 # (/s/wcp/tv) installs as that site's app.
-TV_HEAD = b"""<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+TV_HEAD = b"""<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="tv.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

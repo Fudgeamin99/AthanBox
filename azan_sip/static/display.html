@@ -299,6 +299,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .live .tiles{gap:.8vh}.live .tile{min-width:0;flex:1}
 
 /* ---- TV app (/tv): plays the azan out loud too */
+.tv{touch-action:manipulation}   /* no double-tap zoom on a TV screen */
 .tv .screen{padding-top:max(5.6vh,calc(env(safe-area-inset-top,0px) + 10px));padding-left:max(4vw,env(safe-area-inset-left,0px));padding-right:max(4vw,env(safe-area-inset-right,0px))}
 .tvtap{all:unset;position:fixed;left:50%;bottom:max(3vh,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:1.4vw;max-width:calc(100% - 32px);padding:1.8vh 2.4vw;border-radius:999px;background:var(--t-accent);color:var(--t-on);font-size:2.8vh;font-weight:700;box-shadow:0 1.2vh 4vh rgba(0,0,0,.35);cursor:pointer;animation:tvp 2.4s ease-in-out infinite}
 .tv.needtap footer{visibility:hidden}
@@ -1880,6 +1881,9 @@ function tvNext(){
 }
 if (TV){
   document.body.classList.add("tv");
+  // a TV screen on the wall: pinching or double-tapping shouldn't zoom in (iPads ignore user-scalable=no)
+  for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, e => e.preventDefault());
+  document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
   $("#settings").hidden = true;
   for (const ev of ["touchend", "click"]) addEventListener(ev, () => { if (TVA.on && !audioOK()) unlock(); }, true);
   $("#tvsound").addEventListener("click", () => {
