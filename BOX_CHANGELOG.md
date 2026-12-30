@@ -6,6 +6,15 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.4 - Kids mode on an iPad or phone, the azan without Makkah live's sound, and the TV app's buttons
+
+- **Fixed: kids mode on an iPad or a phone.** On a smaller screen the prayer cards were cut short ("F…", "D…"), the countdown ran into the bar under it and the stars chart spilled over. The buttons along the bottom took the room even while they were hidden, which pushed the status line into a thin column and squeezed everything above it. Now the buttons go onto two rows when they don't fit on one, and on a screen squarer than a TV (an iPad, a 16:10 laptop) each kids card stands its picture, name and time one above the other, with the star in the corner, so nothing is cut off. On a phone the clock is smaller, the star sits in the card's corner, and the last card takes the whole row. A TV or monitor (16:9) looks as before.
+- **Kids screens show only Makkah live and the Calendar.** Crypto, Gold and the Cameras button are hidden on a kids screen, and a kids screen that was showing Crypto or Gold goes back to the prayer times. A doorbell press still shows its camera.
+- **Fixed: on an iPad the azan only played with Makkah live's sound on.** An iPad plays the TV app's azan only when it isn't muted, but anything playing with its sound on (Makkah live) lifts that, so the azan seemed to depend on Makkah live. The TV app now keeps a silent sound going after the first tap, so the azan plays whatever Makkah live's sound is, and even when the iPad is muted. iPhones and iPads only; Makkah live's sound button still only changes Makkah live.
+- **The TV app's buttons stay on screen.** The buttons along the bottom (Makkah live, Calendar, Azan sound and the rest) no longer hide after a few seconds on the TV app, so they don't disappear and come back with a flicker. To hide them until the screen is tapped, choose **When the mouse moves or the screen is tapped** under Buttons on the Display page; that setting now applies to the TV app too.
+- **Debian:** update as usual in Settings → Password and updates. Only the screen's page (`azan_sip/static/display.html`), the TV app page's help text and the README change; the firewall (`security.sh`, fail2ban) and `packaging/box` don't.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The changed files are in the image; `compose.yaml` and the Dockerfile don't change.
+
 ## 0.22.3 - No zooming on a TV screen, and new files straight after an update
 
 - **No zooming in on the TV app:** pinching or double-tapping the TV app (`/tv`, as on an iPad on the wall) no longer zooms the page in, so a visitor can't leave it zoomed. The prayer-times screen at `/display` still zooms as before. iOS's own Zoom (three fingers, in Settings → Accessibility) is separate: switch it off there.

@@ -99,3 +99,25 @@ class FreshFiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KidsSmallScreens(unittest.TestCase):
+    """Kids mode on an iPad or phone (Box 0.22.4)."""
+    def setUp(self):
+        self.html = (STATIC / "display.html").read_text(encoding="utf-8")
+
+    def test_kids_screen_hides_crypto_and_gold(self):
+        js = scripts(self.html)
+        self.assertIn('noC = st.crypto_button === false || !!KIDS', js)
+        self.assertIn('noG = st.gold_button === false || !!KIDS', js)
+
+    def test_squarer_screens_have_their_own_kids_cards(self):
+        self.assertIn("@media (min-aspect-ratio:1/1) and (max-aspect-ratio:16/10)", styles(self.html))
+
+    def test_tv_app_keeps_its_buttons(self):
+        self.assertNotIn('L.buttons === "auto" || TV', scripts(self.html))
+
+    def test_ios_azan_plays_when_muted(self):
+        js = scripts(self.html)
+        self.assertIn("function holdSound()", js)
+        self.assertIn("holdSound();", js)

@@ -88,7 +88,8 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:2vw;mar
 .dot.warn{background:#e8b44f}.dot.bad{background:#ef7d74}
 .dot.live{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
-.fbtns{display:flex;gap:1.4vh;transition:opacity .3s}
+.fbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1.4vh;transition:opacity .3s}
+.status{min-width:14em}   /* on a narrow screen the buttons go onto two rows, rather than the status into a thin column */
 .fbtn{all:unset;cursor:pointer;display:flex;align-items:center;gap:1.2vh;padding:1.3vh 2.4vh;border-radius:1.4vh;border:1px solid rgb(var(--t-tint) / .18);background:rgb(var(--t-tint) / .05);font-weight:600;white-space:nowrap}
 .fbtn:hover,.fbtn:focus-visible{background:rgb(var(--t-tint) / .12)}
 .fbtn.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on)}
@@ -412,6 +413,22 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .modal .lock-ic{width:52px;height:52px;border-radius:12px;background:var(--gold-soft);color:var(--gold-ink);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
 .modal .lock-ic svg{width:24px;height:24px}
 .modal input[type=password]{border:1.5px solid var(--brand)}
+/* Kids mode on a screen squarer than a TV (an iPad, 4:3, or a 16:10 laptop): the five cards are narrower than
+   their picture, name, time and star side by side, so each card stands them one above the other, and the
+   stars chart gives the prayer names the room they need. TVs (16:9) and phones (portrait) don't change. */
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:16/10){
+  .kids .card{flex-direction:column;justify-content:center;text-align:center;position:relative;padding:1.8vh .6vw 1.6vh;gap:.8vh}
+  .kids .kt{align-items:center;width:100%;flex:none}
+  .kids .card .kdone{position:absolute;top:1vh;right:1vh;width:3.6vh;height:3.6vh}
+  .kids .card .n{font-size:calc(3vh*var(--s)*var(--f,1))}
+  .kids:not(.live) .kstars.on{width:31vw;padding:3vh 1.6vw}
+  .kgrid{grid-template-columns:auto repeat(7,minmax(0,1fr));gap:.6vh .2vw;font-size:calc(1.9vh*var(--s))}
+  .kgrid svg{width:min(3.2vh,2.6vw);height:min(3.2vh,2.6vw)}
+  .kids .hero{padding:3.4vh 3vw;gap:2.6vh}
+  .khero{gap:2.4vw}
+  .kbadge{width:calc(min(19vh,12vw)*var(--f,1));height:calc(min(19vh,12vw)*var(--f,1))}
+  .kbig{font-size:calc(min(9.6vh,6vw)*var(--s)*var(--f,1))}
+}
 /* phone-sized screens: stack everything */
 @media (max-aspect-ratio:1/1){
   :root{--sp:min(var(--s),1.15)}
@@ -476,7 +493,10 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
   .klbl{font-size:16px}.kbig{font-size:calc(40px*var(--s)*var(--f,1))}.kbar{height:28px}.kbar i{min-width:28px}.kends{font-size:14px}
   .kids:not(.live) .kstars.on{width:auto;padding:18px;border-radius:24px}.kstars h2{font-size:20px}.kgrid{font-size:13px}.kgrid svg{width:20px;height:20px}.kcount{font-size:16px}
   .kids .stage{flex-direction:column;gap:16px}
-  .kids .card{padding:10px;gap:10px;border-radius:18px}.kids .card .n{font-size:18px}.kids .card .ar{font-size:13px}.kic{width:40px;height:40px;border-radius:12px}
+  .kids .card{padding:10px;gap:10px;border-radius:18px}.kids .card .n{font-size:18px}.kids .card .ar,.kids .card.next .ar{font-size:13px}.kic{width:40px;height:40px;border-radius:12px}
+  .kids .card{position:relative}.kids .card .kdone{position:absolute;top:8px;right:8px;width:22px;height:22px}.kids .cards .card:last-child:nth-child(odd){grid-column:1 / -1}
+  .kids #clock{font-size:calc(30px*var(--sp));padding:6px 16px}
+  .khint{font-size:13px}.klast{font-size:14px;margin-top:0}.kcount{padding:10px}.kgrid .p i{width:9px;height:9px}
   .kpanel{flex-direction:column;text-align:center;padding:24px;border-radius:24px}.kpanel .kart{width:120px;height:140px}.kh{font-size:40px}.kp{font-size:17px}
   .kpill{align-self:center;font-size:15px}.ksteps{justify-content:center}.ksteps span{font-size:14px}.kbtn{font-size:22px}.kbtn2{font-size:15px}
 }
@@ -609,7 +629,7 @@ function applyLook(L){
   r.setProperty("--vw", (L.live_width || 75) + "%");
   layoutClasses();
   b.toggle("vid-right", L.live_side === "right");
-  b.toggle("btn-auto", L.buttons === "auto" || TV);   // on a TV the buttons show when the screen is tapped
+  b.toggle("btn-auto", L.buttons === "auto");   // the TV app too: the buttons stay unless the Display page says "only when tapped"
   b.toggle("th-ramadan", L.theme === "ramadan");
   for(const p of PARTS) b.toggle("no-" + p, (L.hide || []).includes(p));
   if(!previewLook) store.set("azanLook", key);  // so the splash already has the right colours next time
@@ -807,10 +827,10 @@ async function load(){
     if(!PREVIEW) setLive(q !== null ? q !== "0" : mine !== null ? mine === "1" : !!(st.look && st.look.live_start), false);
     // Crypto: ?crypto=1 in the address, else what this screen chose last
     const qc = new URLSearchParams(location.search).get("crypto"), mc = store.get("azanCrypto");
-    if(!PREVIEW && st.crypto_button !== false && (qc !== null ? qc !== "0" : mc === "1")) setCrypto(true, false);
+    if(!PREVIEW && !KIDS && st.crypto_button !== false && (qc !== null ? qc !== "0" : mc === "1")) setCrypto(true, false);
     // Gold: ?gold=1 in the address, else what this screen chose last
     const qg = new URLSearchParams(location.search).get("gold"), mg = store.get("azanGold");
-    if(!PREVIEW && st.gold_button !== false && (qg !== null ? qg !== "0" : mg === "1")) setGold(true, false);
+    if(!PREVIEW && !KIDS && st.gold_button !== false && (qg !== null ? qg !== "0" : mg === "1")) setGold(true, false);
     // Calendar: ?calendar=1 in the address, else what this screen chose last
     const qh = new URLSearchParams(location.search).get("calendar"), mh = store.get("azanCal");
     if(!PREVIEW && st.calendar_button !== false && (qh !== null ? qh !== "0" : mh === "1")) setCal(true, false);
@@ -822,14 +842,19 @@ async function load(){
   } else if(GR.on && GR.key !== gridKey()){ if(cams().length > 1) startGrid(); else setGrid(false, false); }   // cameras added, removed or changed
   else if(CAM.id && !camOf(CAM.id)){ CAM.back = null; endBell(false); setLive(false, false); }   // the camera was removed
   else if(LV.on && !PREVIEW && LV.key !== null && LV.key !== liveKey()){ LV.directFailed = false; startLive(); }  // the stream or camera setting changed
-  $("#cryptobtn").hidden = PREVIEW || st.crypto_button === false;
-  if(CR.on && st.crypto_button === false) setCrypto(false, false);   // switched off on the Display page
-  $("#goldbtn").hidden = PREVIEW || st.gold_button === false;
-  if(GD.on && st.gold_button === false) setGold(false, false);
+  kidsButtons();
   $("#calbtn").hidden = PREVIEW || st.calendar_button === false;
   if(HC.on && st.calendar_button === false) setCal(false, false);
   camButtons();
   render(); azanCheck(); camEvent(st.camera_event);
+}
+// Crypto and Gold: switched off on the Display page, or a kids screen (it keeps only Makkah live and the calendar)
+function kidsButtons(){
+  const st = S || {}, noC = st.crypto_button === false || !!KIDS, noG = st.gold_button === false || !!KIDS;
+  $("#cryptobtn").hidden = PREVIEW || noC;
+  if(CR.on && noC) setCrypto(false, false);
+  $("#goldbtn").hidden = PREVIEW || noG;
+  if(GD.on && noG) setGold(false, false);
 }
 function showSplash(msg){ $("#splashmsg").textContent = msg; $("#splash").hidden = false; $("#screen").hidden = true; }
 
@@ -872,6 +897,7 @@ function setKids(k){
   c.toggle("kids", !!KIDS);
   for (const p of ["sky", "garden", "space"]) c.toggle("kp-" + p, !!KIDS && KIDS.palette === p);
   if (KIDS && LV.on){ const v = $("#video"); v.muted = true; }
+  kidsButtons(); camButtons();
   layoutClasses(); soundBtn();
   if (S) render();
 }
@@ -1263,7 +1289,7 @@ $("#livebtn").addEventListener("click", () => setLive(!(LV.on && !CAM.id), true)
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 function camButtons(){
   const list = cams(), b = $("#cambtn"), ch = $("#camchips");
-  b.hidden = PREVIEW || !list.length;
+  b.hidden = PREVIEW || !list.length || !!KIDS;   // a kids screen keeps only Makkah live and the calendar
   const on = !!CAM.id || GR.on;
   b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
   b.querySelector("span").textContent = on ? (list.length > 1 ? "Hide cameras" : "Hide camera") : list.length === 1 ? list[0].name : "Cameras";
@@ -1740,9 +1766,34 @@ function unlock(){   // inside a tap: let this page make sound (and keep the scr
     s.buffer = b; s.connect(c.destination); s.start(0);
   }catch(e){}
   if (c.resume) c.resume().then(tvUI, tvUI);
+  holdSound();
   if (LV.on && LV.want && !LV.azanMuted && !KIDS){ const v = $("#video"); v.muted = false; v.play().catch(() => {}); soundBtn(); }
   keepAwake();
   setTimeout(tvUI, 300);
+}
+// An iPad plays the page's own sound (the azan, made with Web Audio) only when it isn't set to silent, but
+// a video or audio with its sound on plays either way, and while one does, the page's own sound does too.
+// That's why the azan was only heard with Makkah live's sound on. A silent sound that loops quietly in the
+// background, started inside a tap, does the same, so the azan doesn't depend on Makkah live. iPhones and
+// iPads only: newer ones that know navigator.audioSession (iOS 17) don't need it.
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (/Macintosh/.test(navigator.userAgent || "") && navigator.maxTouchPoints > 1);
+function silentWav(){   // half a second of silence, as a WAV file
+  const n = 4000, b = new Uint8Array(44 + n), w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+  const u32 = (o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; b[o + 2] = v >> 16 & 255; b[o + 3] = v >> 24 & 255; };
+  w(0, "RIFF"); u32(4, 36 + n); w(8, "WAVEfmt "); u32(16, 16); b[20] = 1; b[22] = 1; u32(24, 8000); u32(28, 8000); b[32] = 1; b[34] = 8;
+  w(36, "data"); u32(40, n); b.fill(128, 44);
+  let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return "data:audio/wav;base64," + btoa(s);
+}
+function holdSound(){   // inside a tap
+  if (!IOS || navigator.audioSession || !TVA.on) return;
+  let a = TVA.hold;
+  if (!a){
+    a = TVA.hold = document.createElement("audio");
+    a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny");
+    a.loop = true; a.preload = "auto"; a.src = silentWav();
+  }
+  if (a.paused){ const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }
 }
 async function keepAwake(){
   try{ if (navigator.wakeLock && document.visibilityState === "visible" && !TVA.lock){
@@ -1885,10 +1936,10 @@ if (TV){
   for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, e => e.preventDefault());
   document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
   $("#settings").hidden = true;
-  for (const ev of ["touchend", "click"]) addEventListener(ev, () => { if (TVA.on && !audioOK()) unlock(); }, true);
+  for (const ev of ["touchend", "click"]) addEventListener(ev, () => { if (TVA.on && !audioOK()) unlock(); else holdSound(); }, true);
   $("#tvsound").addEventListener("click", () => {
     TVA.on = !TVA.on; store.set("azanTvSound", TVA.on ? "1" : "0");
-    if (TVA.on) unlock(); else stopSound(false);
+    if (TVA.on) unlock(); else { stopSound(false); if (TVA.hold) TVA.hold.pause(); }
     tvUI();
   });
   document.addEventListener("visibilitychange", () => {
