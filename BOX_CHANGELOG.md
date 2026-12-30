@@ -6,6 +6,15 @@ created automatically. The desktop app's own history is in `CHANGELOG.md`.
 
 
 
+## 0.22.6 - No more flashing on an old iPad, Makkah live's sound on a kids screen, and a smaller dua on Gold and Crypto
+
+- **Fixed: the screen flashed every few seconds on an old iPad (iOS 12)** with Gold or Crypto open, the "Next azan" panel most of all. The helper for old iPads (`static/legacy.js`) asks the page to measure itself again after it puts the spacing back; the page answered by drawing Gold, Crypto and the Calendar anew, which needed the spacing again, round and round every few seconds. Now that re-measure only fits what's already there, and it can't repeat more than a few times in a row.
+- **Fixed: the iPad screen ran off the right edge.** The buttons along the bottom go onto a second row if they don't fit on one, instead of pushing the screen wider.
+- **Makkah live's sound on a kids screen:** kids screens now have Makkah live's **Sound on / Sound off** button too, on the video, separate from **Azan sound**. A kids screen keeps its own choice and starts with the sound off.
+- **Gold and Crypto on an iPad:** the dua under the prices is shown in Arabic only, in smaller writing, so the prices keep their room. A TV or computer shows the dua and its English as before.
+- **Debian:** update as usual in Settings → Password and updates. Only the screen's files (`azan_sip/static/display.html`, `static/legacy.js`) change; `packaging/box`, `install.sh`, `security.sh` and fail2ban don't.
+- **Docker:** press **Update**, or run `docker compose pull && docker compose up -d`. The files are in the image; `compose.yaml` and the Dockerfile don't change.
+
 ## 0.22.5 - Kids mode with Makkah live or the Calendar, and Gold, Crypto and the Calendar on an iPad
 
 - **Fixed: kids mode with Makkah live or the Calendar open.** The stars chart stayed on screen next to them, which squeezed the "Next is" card into a thin column with one word per line ("minutes / to / go!"); on a TV the words didn't show at all. Now Makkah live or the Calendar sits next to the "Next is" card, with its picture above the words, and the stars chart comes back when they're closed. The Calendar takes kids mode's colours, so it's no longer faded on the light background.

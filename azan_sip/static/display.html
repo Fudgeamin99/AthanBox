@@ -368,7 +368,6 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
 .kt{display:flex;flex-direction:column;min-width:0;flex:1}
 .kt>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kdone{flex:none;width:4.2vh;height:4.2vh}
-.kids .sound{display:none}
 /* Kids mode with Makkah live or the Calendar open (.live is on body, .kids on html): the video or calendar,
    and next to it the "Next is" card, standing its picture over the words so they fit the narrower column.
    The Calendar takes kids mode's colours instead of the theme's (made for a dark green screen). */
@@ -453,10 +452,15 @@ html.kids,html.kids body{background:var(--k-bg);color:var(--k-ink)}
    so Gold, Crypto and the Calendar keep their room. A long status line ends in "…" instead of wrapping. */
 @media (min-aspect-ratio:1/1) and (max-aspect-ratio:16/10){
   footer{margin-top:2vh}
-  .status{display:block;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status{display:block;flex:1 1 9em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .status .dot{display:inline-block;vertical-align:middle;margin:-.3vh 1vh 0 0}
-  .fbtns{flex:none;flex-wrap:nowrap;gap:1vh}
-  .fbtn{padding:1vh 1.6vh;gap:.8vh;font-size:1.9vh;border-radius:1.2vh}
+  .fbtns{flex:0 1 auto;min-width:0;flex-wrap:wrap;gap:1vh}   /* (wraps rather than run off the right edge) */
+  .fbtn{padding:1vh 1.4vh;gap:.7vh;font-size:1.8vh;border-radius:1.2vh}
+  /* Gold and Crypto: the dua on one line, in Arabic, so the prices keep their room */
+  .cfoot{align-items:center;padding-top:.8vh}
+  .cdua{flex:1 1 auto}.cduaen{display:none}
+  .cdua .ar{font-size:calc(1.9vh*var(--s));line-height:1.4}
+  .cref{font-size:calc(1.5vh*var(--s))}
   .fbtn svg{width:2vh;height:2vh}
 }
 /* phone-sized screens: stack everything */
@@ -838,7 +842,7 @@ function renderNotice(text){
     }
   });
 }
-addEventListener("resize", () => { const t = noticeKey; noticeKey = ""; if(t) renderNotice(t); });
+addEventListener("resize", () => { if(window.legacyRefit) return; const t = noticeKey; noticeKey = ""; if(t) renderNotice(t); });
 
 async function load(){
   let st;
@@ -929,7 +933,9 @@ function setKids(k){
   const c = document.documentElement.classList;
   c.toggle("kids", !!KIDS);
   for (const p of ["sky", "garden", "space"]) c.toggle("kp-" + p, !!KIDS && KIDS.palette === p);
-  if (KIDS && LV.on){ const v = $("#video"); v.muted = true; }
+  // Makkah live's sound: a kids screen keeps its own choice, quiet until someone presses the sound button
+  LV.want = store.get(liveSoundKey()) === "1";
+  if (LV.on){ const v = $("#video"); v.muted = !LV.want || LV.azanMuted; if(!v.muted) v.play().catch(() => {}); }
   kidsButtons(); camButtons();
   layoutClasses(); soundBtn();
   if (S) render();
@@ -1163,6 +1169,7 @@ const RELAY = "live/stream.m3u8";
 const CR = {on:false, timer:null, data:null, err:""};   // the Crypto view (below)
 const GD = {on:false, timer:null, data:null, err:""};   // the Gold view (below)
 const HC = {on:false, timer:null, back:null, data:null, err:"", m:0};   // the Calendar view (below)
+const liveSoundKey = () => KIDS ? "azanKidsLiveSound" : "azanLiveSound";   // kids mode keeps its own
 const LV = {on:false, hls:null, retry:null, wait:15, want:store.get("azanLiveSound") === "1", azanMuted:false, lastT:0, lastMove:0,
             directFailed:false, played:false, key:null};
 // A Reolink camera plays in Makkah live's place with the same player: CAM.id says which (null: Makkah live).
@@ -1191,7 +1198,7 @@ function liveMsg(kind, title, text){
 }
 function soundBtn(){
   const v = $("#video"), b = $("#sound");
-  b.hidden = !LV.on || !!CAM.id || !$("#pmsg").hidden || PREVIEW || !!KIDS;   // cameras are shown without sound
+  b.hidden = !LV.on || !!CAM.id || !$("#pmsg").hidden || PREVIEW;   // cameras are shown without sound
   b.innerHTML = LV.azanMuted ? `${SPK.off}Muted for the azan` : v.muted ? `${SPK.off}Sound off` : `${SPK.on}Sound on`;
   b.setAttribute("aria-label", v.muted ? "Turn the Makkah live sound on" : "Turn the Makkah live sound off");
 }
@@ -1216,7 +1223,7 @@ function retryLive(title, text){
 }
 async function play(){
   const v = $("#video");
-  v.muted = !LV.want || LV.azanMuted || !!KIDS;   // kids screens keep Makkah live quiet
+  v.muted = !LV.want || LV.azanMuted;   // (a kids screen starts quiet: its own choice, see liveSoundKey)
   try{ await v.play(); }
   catch(e){ if(!v.muted){ v.muted = true; try{ await v.play(); }catch(e2){} } }  // the browser wants a tap before sound
   soundBtn();
@@ -1278,7 +1285,7 @@ setInterval(() => {  // a TV runs for days: if the picture freezes, reconnect
 $("#sound").addEventListener("click", () => {
   const v = $("#video");
   if(LV.azanMuted) LV.azanMuted = false;
-  LV.want = v.muted; store.set("azanLiveSound", LV.want ? "1" : "0");
+  LV.want = v.muted; store.set(liveSoundKey(), LV.want ? "1" : "0");
   v.muted = !LV.want; if(!v.muted) v.play().catch(() => {});
   soundBtn();
 });
@@ -1311,7 +1318,7 @@ function azanCheck(){  // our own azan is playing on the phones: keep the stream
   if(!LV.on || !S) return;
   const v = $("#video");
   if(S.playing && !LV.azanMuted && !v.muted){ LV.azanMuted = true; v.muted = true; soundBtn(); }
-  else if(!S.playing && LV.azanMuted){ LV.azanMuted = false; if(LV.want && !KIDS){ v.muted = false; v.play().catch(() => {}); } soundBtn(); }
+  else if(!S.playing && LV.azanMuted){ LV.azanMuted = false; if(LV.want){ v.muted = false; v.play().catch(() => {}); } soundBtn(); }
 }
 $("#livebtn").addEventListener("click", () => setLive(!(LV.on && !CAM.id), true));
 
@@ -1519,7 +1526,7 @@ function fitCrypto(el){
     el.style.setProperty("--fit", fit.toFixed(3));
   }
 }
-addEventListener("resize", () => { if(CR.on) renderCrypto(); });
+addEventListener("resize", () => { if(CR.on) window.legacyRefit ? fitCrypto($("#cpanel")) : renderCrypto(); });   // (an old iPad's re-measure: fit again only)
 $("#cryptobtn").addEventListener("click", () => setCrypto(!CR.on, true));
 
 // ---------------------------------------------------------------- Gold
@@ -1611,7 +1618,7 @@ function fitGold(el){
     el.style.setProperty("--fit", fit.toFixed(3));
   }
 }
-addEventListener("resize", () => { if(GD.on) renderGold(); });
+addEventListener("resize", () => { if(GD.on) window.legacyRefit ? fitGold($("#gpanel")) : renderGold(); });
 $("#goldbtn").addEventListener("click", () => setGold(!GD.on, true));
 
 // ---------------------------------------------------------------- Calendar
@@ -1705,7 +1712,7 @@ function fitCal(el){
   const rows = [...box.querySelectorAll(".hr")];
   while(rows.length > 1 && box.scrollHeight > box.clientHeight + 1) rows.pop().remove();
 }
-addEventListener("resize", () => { if(HC.on) renderCal(); });
+addEventListener("resize", () => { if(HC.on) window.legacyRefit ? fitCal($("#hpanel")) : renderCal(); });
 $("#calbtn").addEventListener("click", () => setCal(!HC.on, true));
 
 // ---------------------------------------------------------------- settings, full screen
@@ -1814,7 +1821,7 @@ function unlock(){   // inside a tap: let this page make sound (and keep the scr
   }catch(e){}
   if (c.resume) c.resume().then(tvUI, tvUI);
   holdSound();
-  if (LV.on && LV.want && !LV.azanMuted && !KIDS){ const v = $("#video"); v.muted = false; v.play().catch(() => {}); soundBtn(); }
+  if (LV.on && LV.want && !LV.azanMuted){ const v = $("#video"); v.muted = false; v.play().catch(() => {}); soundBtn(); }
   keepAwake();
   setTimeout(tvUI, 300);
 }

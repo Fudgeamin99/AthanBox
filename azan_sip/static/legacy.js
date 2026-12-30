@@ -115,11 +115,21 @@
   var mine = false;
   function refit(){
     var e = doc.createEvent("Event"); e.initEvent("resize", false, false);
-    mine = true; try{ window.dispatchEvent(e); } finally { mine = false; }
+    // window.legacyRefit tells the page this is only a re-measure: it fits what it shows again, without drawing
+    // it anew (new parts would need their spacing again, and the screen flashed as that went round and round)
+    mine = true; window.legacyRefit = true;
+    try{ window.dispatchEvent(e); } finally { mine = false; window.legacyRefit = false; }
   }
-  function marks(){ var m = doc.querySelectorAll("[" + SET + "]"), s = ""; for (var i = 0; i < m.length; i++) s += m[i].style.cssText + ";"; return s; }
+  // the spacing set here, and only that: the page also changes these items' own styles as it fits (--f, --fit),
+  // and comparing the whole style made each fit look like a change, so the page fitted itself again every few
+  // seconds and the screen flashed (the "Next azan" panel with Gold or Crypto open)
+  function marks(){
+    var m = doc.querySelectorAll("[" + SET + "]"), s = "", st;
+    for (var i = 0; i < m.length; i++){ st = m[i].style; s += st.marginTop + "," + st.marginRight + "," + st.marginBottom + "," + st.marginLeft + ";"; }
+    return s;
+  }
 
-  var queued = [], timer = null, all = false;
+  var queued = [], timer = null, all = false, fits = 0, lastFit = 0;
   function run(){
     timer = null;
     var whole = all, was = whole ? marks() : "";
@@ -127,7 +137,13 @@
     else for (var i = 0; i < queued.length; i++) if (doc.body.contains(queued[i])) gaps(queued[i]);
     queued = []; all = false;
     // (only after a look at the whole screen: what the page draws again when it fits is looked at on its own)
-    if (ratios() | (whole && marks() !== was)) refit();
+    if (ratios() | (whole && marks() !== was)){
+      // never more than a few times in a row: something that changes each time it's fitted mustn't start a loop
+      var t = Date.now();
+      if (t - lastFit > 3000) fits = 0;
+      lastFit = t;
+      if (++fits <= 3) refit();
+    }
   }
   function later(el){
     if (!el || el === doc.body || el === root) all = true;
