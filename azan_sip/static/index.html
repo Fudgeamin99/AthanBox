@@ -1676,19 +1676,20 @@ function pageTV(){
     <p class="muted" style="margin:10px 0 0;font-size:13px">In the app, press <b>Back</b> (on a remote too) for Makkah live and its sound, the azan sound on that screen, <b>Update the app</b>, Reload and Change server. If Makkah live's picture stays black, choose the other player there.${n.apk_here === false ? " The app comes from GitHub, so the device needs internet access to download it." : ""}</p></div>
   <div class="card"><h2>Set up the iPad</h2>
     <ol class="steps">
-      <li><b>Update the iPad.</b> Settings → General → Software Update. An iPad 5th generation goes up to iPadOS 16, a 6th generation to iPadOS 17. Either is fine.</li>
+      <li><b>Update the iPad.</b> Settings → General → Software Update. An iPad 5th generation goes up to iPadOS 16, a 6th generation to iPadOS 17. Either is fine. An older iPad that stays on iOS 12, such as an iPad Air (1st generation) or iPad mini 2 or 3, works too.</li>
       <li><b>Open the TV app in Safari.</b> Scan the QR code above with the Camera app, or type <span class="kbd">${esc(url)}</span> into Safari. The iPad must be on the same network as AthanBox.</li>
       <li><b>Add it to the Home Screen.</b> Tap the Share button <span class="muted">(the square with an arrow)</span> → <b>Add to Home Screen</b> → <b>Add</b>. Then open <b>Azan TV</b> from the Home Screen: it runs full screen, like an app.</li>
       <li><b>Tap the screen once.</b> iPads only let a page make sound after a tap. It's needed again only if the app is closed or the iPad restarts. The screen shows a reminder until then.</li>
       <li><b>Keep it awake.</b> Settings → Display &amp; Brightness → <b>Auto-Lock → Never</b>, and keep the iPad on its charger.</li>
       <li><b>Connect it to the TV.</b> With Apple's <b>Lightning Digital AV Adapter</b> and an HDMI cable (it has a charging port too), or with <b>Screen Mirroring</b> to an Apple TV or AirPlay TV. The azan plays through the TV's speakers. Turn the iPad's volume up.</li>
-      <li><b>Optional: lock it to the app.</b> Settings → Accessibility → <b>Guided Access</b> → on. Open Azan TV and triple-click the Home button to start, so nobody can leave the app.</li>
+      <li><b>Optional: lock it to the app.</b> Settings → Accessibility → <b>Guided Access</b> → on (on iOS 12: Settings → General → Accessibility). Open Azan TV and triple-click the Home button to start, so nobody can leave the app.</li>
     </ol></div>
   <div class="card"><h2>Good to know</h2>
     <ul style="margin:0;padding-left:20px;line-height:1.7">
       <li>Theme, layout, masjid name, notice and Ramadan screens come from the <a href="#display" onclick="go('display');return false">Display</a> page, like every screen.</li>
       <li>Tap the TV app to show its buttons: <b>Makkah live</b>, and <b>Azan sound</b> to keep that screen quiet.</li>
       <li>An iPad's screen is 4:3, so a widescreen TV shows black bars at the sides.</li>
+      <li>No sound from an older iPad? Up to iOS 16, the iPad's mute (the side switch, or the bell in Control Center) silences the azan too: switch it off, or set the side switch to Lock Rotation (Settings → General).</li>
       <li>Give AthanBox a fixed address in your router (a DHCP reservation), so the screens always find it.</li>
       <li>If AthanBox is off or restarting, the TV shows that the azan isn't running and reconnects by itself.</li>
     </ul></div>`;
