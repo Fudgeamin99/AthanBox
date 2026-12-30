@@ -138,3 +138,19 @@ class Ipad0225(unittest.TestCase):
 
     def test_gold_tiles_measured_from_their_parts(self):
         self.assertIn("function tileHeight(", scripts(self.html))
+
+
+class Ipad0226(unittest.TestCase):
+    """Box 0.22.6: no re-draw loop on an old iPad, Makkah live's sound on kids screens."""
+    def setUp(self):
+        self.html = (STATIC / "display.html").read_text(encoding="utf-8")
+        self.legacy = (STATIC / "legacy.js").read_text(encoding="utf-8")
+
+    def test_refit_only_refits(self):
+        self.assertIn("window.legacyRefit = true", self.legacy)
+        for what in ("fitGold(", "fitCrypto(", "fitCal("):
+            self.assertIn("window.legacyRefit ? " + what, scripts(self.html))
+
+    def test_kids_have_live_sound_button(self):
+        self.assertNotIn(".kids .sound{display:none}", styles(self.html))
+        self.assertIn('"azanKidsLiveSound"', scripts(self.html))
